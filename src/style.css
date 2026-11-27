@@ -1,0 +1,699 @@
+/* ============================================================
+   Unmask — masquerade-dark theme
+   Mobile-first, single-column, max-width 600px
+   ============================================================ */
+
+/* ── Custom properties ──────────────────────────────────────── */
+:root {
+  --color-bg:          #0d0a12;   /* deep near-black purple */
+  --color-surface:     #1a1424;   /* card/surface background */
+  --color-accent:      #c8973a;   /* candlelight gold */
+  --color-accent-glow: #c8973a44; /* glow tint */
+  --color-danger:      #e05252;   /* Unmasked verdict */
+  --color-warning:     #d4a017;   /* Suspicious verdict */
+  --color-safe-alt:    #4a9e7f;   /* No_Known_Tricks verdict (never labelled "safe") */
+  --color-text:        #f0eaf8;   /* primary text — ~14:1 on --color-bg */
+  --color-text-muted:  #a899c0;   /* secondary text — ~4.6:1 on --color-bg */
+  --color-highlight:   #c8973a33; /* span highlight background */
+
+  --radius-sm:   0.375rem;
+  --radius-md:   0.625rem;
+  --radius-lg:   1rem;
+
+  --space-xs:  0.25rem;
+  --space-sm:  0.5rem;
+  --space-md:  1rem;
+  --space-lg:  1.5rem;
+  --space-xl:  2rem;
+
+  --font-base: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-size-sm:   0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg:   1.125rem;
+  --font-size-xl:   1.375rem;
+  --font-size-2xl:  1.75rem;
+
+  --transition-fast: 150ms ease;
+}
+
+/* ── Reset ──────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Base ───────────────────────────────────────────────────── */
+html {
+  min-width: 360px;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-base);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+  min-height: 100dvh;
+  padding: var(--space-md);
+}
+
+/* Centre and constrain the layout */
+.site-header,
+.main-content,
+.site-footer {
+  max-width: 600px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+/* ── Utility ────────────────────────────────────────────────── */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Header ─────────────────────────────────────────────────── */
+.site-header {
+  padding-block: var(--space-xl) var(--space-lg);
+  border-bottom: 1px solid var(--color-accent-glow);
+}
+
+.site-title {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--color-accent);
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.tagline {
+  margin-top: var(--space-xs);
+  font-size: var(--font-size-base);
+  color: var(--color-text-muted);
+}
+
+/* ── Main content ───────────────────────────────────────────── */
+.main-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+  padding-block: var(--space-xl);
+}
+
+/* ── Scanner section ────────────────────────────────────────── */
+.scanner-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.field-label {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+textarea#message-input {
+  width: 100%;
+  min-height: 9rem;
+  padding: var(--space-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-accent-glow);
+  border-radius: var(--radius-md);
+  font-family: var(--font-base);
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+textarea#message-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+textarea#message-input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-glow);
+}
+
+/* Inline validation error */
+.inline-error {
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
+  min-height: 1.25rem; /* prevent layout jump */
+}
+
+.inline-error[hidden] {
+  display: none;
+}
+
+/* ── Buttons ────────────────────────────────────────────────── */
+.scanner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: 0.65rem var(--space-lg);
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: var(--font-base);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+  min-height: 2.75rem; /* touch target ≥ 44px */
+  user-select: none;
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Primary — "Unmask" */
+.btn-primary {
+  background-color: var(--color-accent);
+  color: #0d0a12; /* dark text on gold — high contrast */
+  flex: 1 1 auto;
+}
+
+.btn-primary:hover {
+  background-color: #d9a84a;
+  box-shadow: 0 0 12px var(--color-accent-glow);
+}
+
+.btn-primary:active {
+  transform: scale(0.97);
+}
+
+/* Secondary — "Try an example" */
+.btn-secondary {
+  background-color: transparent;
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  flex: 0 1 auto;
+}
+
+.btn-secondary:hover {
+  background-color: var(--color-accent-glow);
+}
+
+.btn-secondary:active {
+  transform: scale(0.97);
+}
+
+/* ── Result section ─────────────────────────────────────────── */
+.result-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.result-section[hidden] {
+  display: none;
+}
+
+/* Result card — rendered by renderer.js */
+.result-card {
+  background-color: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-accent-glow);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Verdict heading */
+.verdict-heading {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.verdict-heading.verdict-unmasked {
+  color: var(--color-danger);
+}
+
+.verdict-heading.verdict-suspicious {
+  color: var(--color-warning);
+}
+
+.verdict-heading.verdict-no-tricks {
+  color: var(--color-safe-alt);
+}
+
+/* Finding card */
+.finding-card {
+  background-color: var(--color-bg);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm) var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.finding-name {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.finding-explanation {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.finding-excerpt {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* Highlighted trigger text within an excerpt */
+.highlight {
+  background-color: var(--color-highlight);
+  color: var(--color-accent);
+  border-radius: 2px;
+  padding-inline: 2px;
+  font-weight: 600;
+}
+
+/* What to do next */
+.next-steps-heading {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.next-steps-list {
+  padding-left: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.next-steps-list li {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+/* "No known tricks found" reminder */
+.no-tricks-reminder {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-safe-alt);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm) var(--space-md);
+  line-height: 1.5;
+}
+
+/* ── Verdict reveal animation ───────────────────────────────── */
+@keyframes mask-reveal {
+  0%   { clip-path: inset(0 0 100% 0); opacity: 0; }
+  60%  { clip-path: inset(0 0 0% 0);   opacity: 1; }
+  100% { clip-path: inset(0 0 0% 0);   opacity: 1; transform: scale(1); }
+}
+
+.verdict-reveal {
+  animation: mask-reveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ── Finding cards pop in one by one ────────────────────────── */
+.finding-card--hidden {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
+@keyframes finding-pop {
+  from { opacity: 0; transform: scale(0.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.finding-card--pop {
+  animation: finding-pop 0.3s ease-out forwards;
+}
+
+/* ── Clown character ─────────────────────────────────────────── */
+
+/*
+ * The .scam-clown is appended to <body> with position:fixed, coords set by JS.
+ * This keeps it outside the card's clip-path so it is never clipped away.
+ * z-index 9999 puts it in front of everything.
+ *
+ * Images are 240 px tall, displayed centred in the trick-card area.
+ * All clown images are decorative: alt="" and aria-hidden="true".
+ */
+.scam-clown {
+  /* position:fixed and left/top are set inline by JS */
+  pointer-events: none;
+  /* opacity and transform start collapsed; .clown--popup sets initial state */
+  opacity: 0;
+  transform: translateY(60px) scale(0);
+  transform-origin: bottom center;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+              opacity 0.2s ease;
+  filter: drop-shadow(0 4px 16px rgba(0,0,0,0.6));
+}
+
+/* The <img> inside the clown container */
+.scam-clown__img {
+  display: block;
+  height: 240px;
+  width: auto;
+}
+
+.scam-clown.clown--popup {
+  transform: translateY(60px) scale(0);
+  opacity: 0;
+}
+
+.scam-clown.clown--visible {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+/* Taunt bounce — both hands up, bouncing body */
+@keyframes taunt-bounce {
+  0%   { transform: translateY(0)     scale(1)    rotate(0deg); }
+  15%  { transform: translateY(-10px) scale(1.04) rotate(-3deg); }
+  30%  { transform: translateY(0)     scale(1)    rotate(0deg); }
+  45%  { transform: translateY(-8px)  scale(1.03) rotate(3deg); }
+  60%  { transform: translateY(0)     scale(1)    rotate(0deg); }
+  75%  { transform: translateY(-6px)  scale(1.02) rotate(-2deg); }
+  100% { transform: translateY(0)     scale(1)    rotate(0deg); }
+}
+
+.scam-clown.clown--taunt-bounce {
+  animation: taunt-bounce 0.6s ease-in-out infinite;
+}
+
+/* Tremble — shocked skeleton */
+@keyframes tremble {
+  0%   { transform: translateX(0px)  rotate(0deg); }
+  20%  { transform: translateX(-3px) rotate(-2deg); }
+  40%  { transform: translateX(3px)  rotate(2deg); }
+  60%  { transform: translateX(-2px) rotate(-1deg); }
+  80%  { transform: translateX(2px)  rotate(1deg); }
+  100% { transform: translateX(0px)  rotate(0deg); }
+}
+
+.scam-clown.clown--tremble {
+  animation: tremble 0.12s linear infinite;
+}
+
+/* Run off to the right */
+@keyframes run-off {
+  0%   { transform: translateX(0)     translateY(0)     scale(1);   opacity: 1; }
+  60%  { transform: translateX(300px) translateY(-20px) scale(0.8); opacity: 0.6; }
+  100% { transform: translateX(600px) translateY(0)     scale(0.5); opacity: 0; }
+}
+
+.scam-clown.clown--run-off {
+  animation: run-off 0.65s ease-in forwards;
+}
+
+/* Peek from left side — JS sets the fixed position; we animate opacity only */
+.scam-clown.clown--peek {
+  opacity: 0;
+  transform: translateX(-80px) scale(0.75);
+  transform-origin: left center;
+  transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1),
+              opacity 0.3s ease;
+}
+
+.scam-clown.clown--peek.clown--peek-visible {
+  opacity: 1;
+  transform: translateX(0) scale(0.75);
+}
+
+.scam-clown.clown--peek.clown--peek-hide {
+  opacity: 0;
+  transform: translateX(-120px) scale(0.75);
+  transition: transform 0.4s ease-in,
+              opacity 0.3s ease-in;
+}
+
+/* ── Golden flash beam ───────────────────────────────────────── */
+.clown-flash {
+  position: fixed;      /* spans full viewport */
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  background: radial-gradient(ellipse at 50% 70%,
+    rgba(200, 151, 58, 0.55) 0%,
+    rgba(200, 151, 58, 0.15) 40%,
+    transparent 70%);
+  opacity: 0;
+  transition: opacity 0.08s ease-out;
+}
+
+.clown-flash.clown-flash--active {
+  opacity: 1;
+  animation: flash-out 0.4s ease-out 0.08s forwards;
+}
+
+@keyframes flash-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* ── Spinning mask that flies off ───────────────────────────── */
+/*
+ * .clown-mask-off is a full-size clown-mask.webp overlay positioned by JS
+ * directly on top of the dance clown. When --spin fires it flies upward,
+ * spins, and fades out, revealing the shocked pose underneath.
+ */
+.clown-mask-off {
+  /* position:fixed and left/top set by JS */
+  pointer-events: none;
+  opacity: 0;
+}
+
+@keyframes mask-spin-off {
+  0%   { transform: translateX(0)    translateY(0)     rotate(0deg)   scale(1);   opacity: 1; }
+  50%  { transform: translateX(20px) translateY(-100px) rotate(200deg) scale(0.7); opacity: 0.7; }
+  100% { transform: translateX(50px) translateY(-220px) rotate(400deg) scale(0.3); opacity: 0; }
+}
+
+.clown-mask-off--spin {
+  animation: mask-spin-off 0.6s ease-out forwards;
+}
+
+/* ── Reduced-motion overrides ────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .scam-clown,
+  .scam-clown__img,
+  .clown-flash,
+  .clown-mask-off,
+  .finding-card--pop,
+  .verdict-reveal {
+    animation: none !important;
+    transition: none !important;
+  }
+  .finding-card--hidden {
+    opacity: 1;
+    transform: none;
+  }
+  .verdict-reveal {
+    opacity: 1;
+  }
+}
+
+/* ── Mute button ────────────────────────────────────────────── */
+.btn-mute {
+  background-color: transparent;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-accent-glow);
+  border-radius: var(--radius-md);
+  padding: 0.4rem 0.75rem;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.2rem;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+  margin-top: var(--space-sm);
+}
+
+.btn-mute:hover {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.btn-mute:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* (reduced-motion rules are consolidated in the clown section above) */
+
+/* ── Checklist section ──────────────────────────────────────── */
+.checklist-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-accent-glow);
+}
+
+.checklist-title {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.checklist-intro {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.checklist-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.checklist-item {
+  background-color: var(--color-surface);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-accent-glow);
+  transition: border-color var(--transition-fast);
+}
+
+.checklist-item:has(.checklist-checkbox:checked) {
+  border-color: var(--color-safe-alt);
+}
+
+.checklist-label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  cursor: pointer;
+  width: 100%;
+}
+
+/* Custom checkbox */
+.checklist-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: 0.125rem; /* align with first line of text */
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.checklist-checkbox:checked {
+  background-color: var(--color-safe-alt);
+  border-color: var(--color-safe-alt);
+}
+
+/* Checkmark via pseudo-element */
+.checklist-checkbox::after {
+  content: '';
+  display: block;
+  width: 0.5rem;
+  height: 0.75rem;
+  border: 2px solid #0d0a12;
+  border-top: none;
+  border-left: none;
+  transform: rotate(45deg) translate(-1px, -1px);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.checklist-checkbox:checked::after {
+  opacity: 1;
+}
+
+.checklist-checkbox:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.checklist-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.checklist-name {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.4;
+}
+
+.checklist-checkbox:checked ~ .checklist-text .checklist-name,
+.checklist-label:has(.checklist-checkbox:checked) .checklist-name {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+.checklist-instruction {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  line-height: 1.55;
+}
+
+.checklist-instruction strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* ── Footer ─────────────────────────────────────────────────── */
+.site-footer {
+  padding-block: var(--space-xl) var(--space-lg);
+  border-top: 1px solid var(--color-accent-glow);
+}
+
+.footer-note {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}

@@ -1,0 +1,176 @@
+/**
+ * Rule File — sole location for all trick-detection patterns.
+ * No pattern literals should appear anywhere else in the codebase.
+ *
+ * Each rule object:
+ *   id          {string}   Trick name
+ *   severity    {"definite"|"suspicious"}
+ *   explanation {string}   One sentence shown in the Finding card
+ *   match       {(text: string) => Span[]}  Pure function; returns matched spans
+ *
+ * Span: { start: number, end: number, text: string }
+ */
+
+/**
+ * Build spans from all matches of a regex against the input text.
+ * The regex MUST have the global flag set.
+ * @param {RegExp} regex
+ * @param {string} text
+ * @returns {Array<{start: number, end: number, text: string}>}
+ */
+function spansFromRegex(regex, text) {
+  const spans = [];
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    spans.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      text: match[0],
+    });
+  }
+  return spans;
+}
+
+/** Whitelist of legitimate EcoCash hostnames (Requirement 2.8). */
+const ECOCASH_SAFE_HOSTS = new Set([
+  'ecocash.co.zw',
+  'ecocashholdings.co.zw',
+  'www.ecocash.co.zw',
+  'www.ecocashholdings.co.zw',
+]);
+
+export const rules = [
+  // ─── 1. Code_Thief ─────────────────────────────────────────────────────────
+  {
+    id: 'Code_Thief',
+    severity: 'definite',
+    explanation:
+      'This message is trying to steal a one-time code or PIN used to verify your identity.',
+    match(text) {
+      try {
+        const regex =
+          /\bOTP\b|one[- ]time\s+PIN|one[- ]time|verification\s+code|registration\s+code/gi;
+        return spansFromRegex(regex, text);
+      } catch {
+        return [];
+      }
+    },
+  },
+
+  // ─── 2. PIN_Grabber ─────────────────────────────────────────────────────────
+  {
+    id: 'PIN_Grabber',
+    severity: 'definite',
+    explanation:
+      'This message is asking for your mobile money or account PIN, which scammers use to steal your money.',
+    match(text) {
+      try {
+        const regex =
+          /mobile\s+money\s+PIN|account\s+PIN|send\s+your\s+PIN|enter\s+your\s+PIN|share\s+your\s+PIN|confirm\s+your\s+PIN/gi;
+        return spansFromRegex(regex, text);
+      } catch {
+        return [];
+      }
+    },
+  },
+
+  // ─── 3. Fake_Prize ──────────────────────────────────────────────────────────
+  {
+    id: 'Fake_Prize',
+    severity: 'definite',
+    explanation:
+      'This message is a fake prize scam — no one selected you to win anything.',
+    match(text) {
+      try {
+        const regex =
+          /you\s+have\s+won|you've\s+won|congratulations[^.!?]{0,80}selected|claim\s+your\s+reward|claim\s+your\s+prize|you\s+are\s+a\s+winner|lucky\s+winner/gi;
+        return spansFromRegex(regex, text);
+      } catch {
+        return [];
+      }
+    },
+  },
+
+  // ─── 4. Fake_Loan ───────────────────────────────────────────────────────────
+  {
+    id: 'Fake_Loan',
+    severity: 'definite',
+    explanation:
+      'This message is a fake loan offer that will take your money as a fee and disappear.',
+    match(text) {
+      try {
+        const regex =
+          /instant\s+loan|emergency\s+loan|quick\s+loan|upfront\s+fee|processing\s+fee[^.!?]{0,80}loan|loan[^.!?]{0,80}fee|borrow[^.!?]{0,30}now/gi;
+        return spansFromRegex(regex, text);
+      } catch {
+        return [];
+      }
+    },
+  },
+
+  // ─── 5. Friend_in_Trouble ───────────────────────────────────────────────────
+  {
+    id: 'Friend_in_Trouble',
+    severity: 'definite',
+    explanation:
+      'This message pretends to be someone you know who is in trouble and needs you to send money urgently.',
+    match(text) {
+      try {
+        const regex =
+          /it['']s\s+me[\s\S]{0,80}help|stranded|emergency[\s\S]{0,80}send|urgent[\s\S]{0,80}money|in\s+trouble[\s\S]{0,80}send|can\s+you\s+send\s+me|please\s+help\s+me[\s\S]{0,80}money/gi;
+        return spansFromRegex(regex, text);
+      } catch {
+        return [];
+      }
+    },
+  },
+
+  // ─── 6. Fake_EcoCash_Link ───────────────────────────────────────────────────
+  {
+    id: 'Fake_EcoCash_Link',
+    severity: 'definite',
+    explanation:
+      'This message contains a fake EcoCash link designed to steal your login details.',
+    match(text) {
+      try {
+        // Extract all URLs (http/https or bare www.)
+        const urlRegex = /https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi;
+        const spans = [];
+
+        let urlMatch;
+        while ((urlMatch = urlRegex.exec(text)) !== null) {
+          const rawUrl = urlMatch[0];
+
+          // Only examine URLs that mention "ecocash"
+          if (!/ecocash/i.test(rawUrl)) continue;
+
+          // Normalise bare www. URLs so new URL() can parse them
+          const urlToParse = rawUrl.startsWith('http')
+            ? rawUrl
+            : 'https://' + rawUrl;
+
+          let hostname;
+          try {
+            hostname = new URL(urlToParse).hostname.toLowerCase();
+          } catch {
+            // Malformed URL — skip per design spec
+            continue;
+          }
+
+          // Flag if the hostname is NOT on the whitelist
+          if (!ECOCASH_SAFE_HOSTS.has(hostname)) {
+            spans.push({
+              start: urlMatch.index,
+              end: urlMatch.index + rawUrl.length,
+              text: rawUrl,
+            });
+          }
+        }
+
+        return spans;
+      } catch {
+        return [];
+      }
+    },
+  },
+];

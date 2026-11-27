@@ -1,0 +1,243 @@
+/**
+ * Renderer
+ * Builds and injects the result card DOM from an EngineResult.
+ * Never uses innerHTML with user-supplied text — all user content goes through
+ * textContent or is sliced into discrete text nodes to prevent XSS.
+ * The word "safe" never appears in any rendered output.
+ */
+
+// ─── Verdict display text (Requirement 3.1–3.3) ──────────────────────────────
+
+const VERDICT_TEXT = {
+  Unmasked:       'Unmasked: this is a scam',
+  Suspicious:     'Suspicious: be careful',
+  No_Known_Tricks: 'No known tricks found',
+};
+
+// CSS modifier class applied to the verdict heading for colour-coding
+const VERDICT_CLASS = {
+  Unmasked:       'verdict--unmasked',
+  Suspicious:     'verdict--suspicious',
+  No_Known_Tricks: 'verdict--no-tricks',
+};
+
+// ─── "What to do next" steps (Requirement 3.7–3.8) ──────────────────────────
+
+const STEPS_UNMASKED = [
+  'Do not reply to this message and do not click any links in it.',
+  'Report it to the police or the nearest Econet shop.',
+  'Delete the message so you are not tempted to interact with it later.',
+  'Warn a friend or family member who might receive the same message.',
+];
+
+const STEPS_SUSPICIOUS = [
+  'Do not click any links in the message until you can verify who sent it.',
+  'Do not reply — especially do not send money or share any codes.',
+  'Contact the person or organisation directly through a number you already know (not the one in the message).',
+  'If still unsure, report the message to your network provider.',
+];
+
+const STEPS_NO_TRICKS = [
+  'Stay alert — tricks that are not yet in our list may still appear in messages.',
+  'Never share a PIN, password, or one-time code with anyone, no matter who asks.',
+  'If anything about the message feels wrong, trust your instinct and check with someone you trust.',
+];
+
+const STEPS_BY_VERDICT = {
+  Unmasked:        STEPS_UNMASKED,
+  Suspicious:      STEPS_SUSPICIOUS,
+  No_Known_Tricks: STEPS_NO_TRICKS,
+};
+
+// ─── Helper: build a highlighted excerpt from originalText + spans ────────────
+
+/**
+ * Given the full original input and an array of Span objects, build a
+ * <p> element that shows plain text between spans and
+ * <span class="highlight"> within spans.
+ * All text is inserted as text nodes — no innerHTML — so user content
+ * cannot inject markup.
+ *
+ * @param {string} originalText
+ * @param {Array<{start: number, end: number, text: string}>} spans
+ * @returns {HTMLParagraphElement}
+ */
+function buildHighlightedExcerpt(originalText, spans) {
+  const p = document.createElement('p');
+  p.className = 'finding-excerpt';
+
+  // Sort spans by start position (engine should already return them in order,
+  // but sort defensively so the slice logic below is always correct).
+  const sorted = [...spans].sort((a, b) => a.start - b.start);
+
+  let cursor = 0;
+  for (const span of sorted) {
+    // Guard against overlapping or out-of-range spans
+    if (span.start < cursor) continue;
+    if (span.start > cursor) {
+      // Plain text before this span
+      p.appendChild(document.createTextNode(originalText.slice(cursor, span.start)));
+    }
+    // Highlighted span
+    const mark = document.createElement('span');
+    mark.className = 'highlight';
+    mark.textContent = originalText.slice(span.start, span.end);
+    p.appendChild(mark);
+    cursor = span.end;
+  }
+
+  // Any remaining plain text after the last span
+  if (cursor < originalText.length) {
+    p.appendChild(document.createTextNode(originalText.slice(cursor)));
+  }
+
+  return p;
+}
+
+// ─── Helper: build a single Finding card ────────────────────────────────────
+
+/**
+ * @param {Object} finding  - { trickName, explanation, spans }
+ * @param {string} originalText
+ * @returns {HTMLElement}
+ */
+function buildFindingCard(finding, originalText) {
+  const article = document.createElement('article');
+  article.className = 'finding-card';
+
+  // Trick name
+  const name = document.createElement('h3');
+  name.className = 'finding-name';
+  // Convert underscore names to readable form, e.g. "Code_Thief" → "Code Thief"
+  name.textContent = finding.trickName.replace(/_/g, ' ');
+  article.appendChild(name);
+
+  // Explanation (one sentence from the rule — trusted app text, not user input)
+  const explanation = document.createElement('p');
+  explanation.className = 'finding-explanation';
+  explanation.textContent = finding.explanation;
+  article.appendChild(explanation);
+
+  // Highlighted excerpt (Requirement 3.6)
+  const excerptLabel = document.createElement('p');
+  excerptLabel.className = 'finding-excerpt-label';
+  excerptLabel.textContent = 'Triggering text:';
+  article.appendChild(excerptLabel);
+
+  article.appendChild(buildHighlightedExcerpt(originalText, finding.spans));
+
+  return article;
+}
+
+// ─── Helper: build the "what to do next" section ────────────────────────────
+
+/**
+ * @param {string} verdict
+ * @returns {HTMLElement}
+ */
+function buildNextSteps(verdict) {
+  const section = document.createElement('section');
+  section.className = 'next-steps';
+
+  const heading = document.createElement('h3');
+  heading.textContent = 'What to do next';
+  section.appendChild(heading);
+
+  const list = document.createElement('ol');
+  const steps = STEPS_BY_VERDICT[verdict] || STEPS_NO_TRICKS;
+  for (const step of steps) {
+    const li = document.createElement('li');
+    li.textContent = step;
+    list.appendChild(li);
+  }
+  section.appendChild(list);
+
+  return section;
+}
+
+// ─── Helper: build the "no tricks" reminder (Requirement 3.5) ───────────────
+
+/**
+ * @returns {HTMLElement}
+ */
+function buildNoTricksReminder() {
+  const p = document.createElement('p');
+  p.className = 'no-tricks-reminder';
+  p.textContent =
+    'Remember: never share your PIN or codes with anyone, even if they claim to be from your bank or network.';
+  return p;
+}
+
+// ─── Main export ─────────────────────────────────────────────────────────────
+
+/**
+ * Build and inject the result card into #result-section.
+ * Clears any previous result first.
+ *
+ * @param {{ verdict: string, findings: Array }} result  EngineResult
+ * @param {string} originalText  The original pasted input (for highlight rendering)
+ * @returns {HTMLElement}  The inserted card element (used by animation.js)
+ */
+export function renderResult(result, originalText) {
+  const container = document.getElementById('result-section');
+  if (!container) {
+    // No DOM available (e.g. unit test calling renderResult directly in a
+    // non-jsdom environment); return a detached card so callers can still
+    // inspect the structure.
+    return buildCard(result, originalText);
+  }
+
+  // Clear previous result
+  container.innerHTML = '';
+  container.hidden = false;
+
+  const card = buildCard(result, originalText);
+  container.appendChild(card);
+  return card;
+}
+
+/**
+ * Build the full result card element without touching the DOM.
+ * Extracted so it can be called in tests without a #result-section element.
+ *
+ * @param {{ verdict: string, findings: Array }} result
+ * @param {string} originalText
+ * @returns {HTMLElement}
+ */
+export function buildCard(result, originalText) {
+  const { verdict, findings } = result;
+
+  const card = document.createElement('div');
+  card.className = `result-card result-card--${verdict.toLowerCase().replace(/_/g, '-')}`;
+
+  // ── Verdict heading ────────────────────────────────────────────────────────
+  const verdictHeading = document.createElement('h2');
+  verdictHeading.className = `verdict-heading ${VERDICT_CLASS[verdict] || ''}`;
+  verdictHeading.textContent = VERDICT_TEXT[verdict] || verdict;
+  card.appendChild(verdictHeading);
+
+  // ── No-tricks reminder (Requirement 3.5) ──────────────────────────────────
+  if (verdict === 'No_Known_Tricks') {
+    card.appendChild(buildNoTricksReminder());
+  }
+
+  // ── Finding cards (Requirement 3.6) ───────────────────────────────────────
+  if (findings.length > 0) {
+    const findingsSection = document.createElement('section');
+    findingsSection.className = 'findings-section';
+
+    const findingsHeading = document.createElement('h3');
+    findingsHeading.textContent = findings.length === 1 ? 'Trick found' : 'Tricks found';
+    findingsSection.appendChild(findingsHeading);
+
+    for (const finding of findings) {
+      findingsSection.appendChild(buildFindingCard(finding, originalText));
+    }
+    card.appendChild(findingsSection);
+  }
+
+  // ── What to do next (Requirement 3.7–3.8) ─────────────────────────────────
+  card.appendChild(buildNextSteps(verdict));
+
+  return card;
+}

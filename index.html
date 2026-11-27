@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+    <title>Unmask — Spot the scam before you act</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <!-- Preload clown WebP images so they are ready when the animation fires -->
+    <link rel="preload" as="image" href="/clown/clown-dance.webp" />
+    <link rel="preload" as="image" href="/clown/clown-mask.webp" />
+    <link rel="preload" as="image" href="/clown/clown-shocked.webp" />
+    <link rel="preload" as="image" href="/clown/clown-hide.webp" />
+    <link rel="preload" as="image" href="/clown/clown-run.webp" />
+  </head>
+  <body>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <h1 class="site-title">🎭 Unmask</h1>
+        <p class="tagline">Spot the scam before you act</p>
+        <button
+          id="mute-btn"
+          class="btn btn-mute"
+          type="button"
+          aria-pressed="false"
+          aria-label="Mute sounds"
+        >
+          <span class="mute-icon" aria-hidden="true">🔊</span>
+          <span class="mute-label">Mute</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+
+      <!-- Scanner input section -->
+      <section class="scanner-section" aria-labelledby="scanner-heading">
+        <h2 id="scanner-heading" class="visually-hidden">Message scanner</h2>
+
+        <form id="scanner-form" novalidate>
+          <div class="field-group">
+            <label class="field-label" for="message-input">
+              Paste a suspicious message or link:
+            </label>
+            <textarea
+              id="message-input"
+              name="message"
+              rows="6"
+              placeholder="Paste a message or URL here…"
+              aria-required="true"
+              aria-describedby="input-error"
+              spellcheck="false"
+              autocomplete="off"
+            ></textarea>
+            <p id="input-error" class="inline-error" role="alert" hidden></p>
+          </div>
+
+          <div class="scanner-actions">
+            <button type="button" id="try-example-btn" class="btn btn-secondary">
+              Try an example
+            </button>
+            <button type="submit" id="unmask-btn" class="btn btn-primary">
+              Unmask
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Result area — hidden until a scan is run -->
+      <section
+        id="result-container"
+        class="result-section"
+        aria-label="Scan result"
+        aria-live="polite"
+        hidden
+      ></section>
+
+      <!-- WhatsApp security checklist -->
+      <section class="checklist-section" aria-labelledby="checklist-heading">
+        <h2 id="checklist-heading" class="checklist-title">Lock your WhatsApp</h2>
+        <p class="checklist-intro">Tick each step once you have done it. Your progress is saved on this device.</p>
+
+        <ul class="checklist-list" role="list">
+
+          <!-- 1. Two-step verification -->
+          <li class="checklist-item">
+            <label class="checklist-label" for="chk-two-step-verification">
+              <input
+                class="checklist-checkbox"
+                type="checkbox"
+                id="chk-two-step-verification"
+                data-id="two-step-verification"
+              />
+              <span class="checklist-text">
+                <span class="checklist-name">Turn on two-step verification</span>
+                <span class="checklist-instruction">
+                  Open WhatsApp, go to <strong>Settings &gt; Account &gt; Two-step verification</strong> and turn it on. Choose a strong password you will remember. Menus can change slightly between phone models.
+                </span>
+              </span>
+            </label>
+          </li>
+
+          <!-- 2. Passkey -->
+          <li class="checklist-item">
+            <label class="checklist-label" for="chk-passkey">
+              <input
+                class="checklist-checkbox"
+                type="checkbox"
+                id="chk-passkey"
+                data-id="passkey"
+              />
+              <span class="checklist-text">
+                <span class="checklist-name">Add a passkey</span>
+                <span class="checklist-instruction">
+                  Go to <strong>Settings → Account → Passkeys</strong> and tap <strong>Create a passkey</strong> to link your fingerprint or face unlock to your account.
+                  A passkey means no one can log in as you on a new device without your biometric or screen lock.
+                </span>
+              </span>
+            </label>
+          </li>
+
+          <!-- 3. Recovery email -->
+          <li class="checklist-item">
+            <label class="checklist-label" for="chk-recovery-email">
+              <input
+                class="checklist-checkbox"
+                type="checkbox"
+                id="chk-recovery-email"
+                data-id="recovery-email"
+              />
+              <span class="checklist-text">
+                <span class="checklist-name">Add a recovery email</span>
+                <span class="checklist-instruction">
+                  In <strong>Settings → Account → Two-step verification</strong>, tap <strong>Add email address</strong> and enter an email you control.
+                  This lets WhatsApp send you a reset link if you forget your two-step password.
+                </span>
+              </span>
+            </label>
+          </li>
+
+          <!-- 4. Linked devices -->
+          <li class="checklist-item">
+            <label class="checklist-label" for="chk-linked-devices">
+              <input
+                class="checklist-checkbox"
+                type="checkbox"
+                id="chk-linked-devices"
+                data-id="linked-devices"
+              />
+              <span class="checklist-text">
+                <span class="checklist-name">Check linked devices</span>
+                <span class="checklist-instruction">
+                  Go to <strong>Settings → Linked devices</strong> and review every device listed — tap any you do not recognise and choose <strong>Log out</strong>.
+                  Scammers who have cloned your account will show up here as an unfamiliar browser or phone.
+                </span>
+              </span>
+            </label>
+          </li>
+
+          <!-- 5. Registration codes -->
+          <li class="checklist-item">
+            <label class="checklist-label" for="chk-registration-codes">
+              <input
+                class="checklist-checkbox"
+                type="checkbox"
+                id="chk-registration-codes"
+                data-id="registration-codes"
+              />
+              <span class="checklist-text">
+                <span class="checklist-name">Never share registration codes</span>
+                <span class="checklist-instruction">
+                  WhatsApp sends a six-digit code by SMS only when you are registering a device — it will never ask for that code through a chat message, call, or link.
+                  If anyone asks you for this code, ignore them: it is a takeover attempt.
+                </span>
+              </span>
+            </label>
+          </li>
+
+        </ul>
+      </section>
+
+    </main>
+
+    <footer class="site-footer">
+      <p class="footer-note">Unmask runs entirely in your browser. Nothing you paste is ever stored or sent anywhere.</p>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

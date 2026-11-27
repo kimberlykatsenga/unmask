@@ -1,0 +1,220 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Scaffold project structure and configure Vite": [
+      {
+        "executionId": "034fa2b0-287c-40bc-8674-2604516a1bf9",
+        "chatSessionId": "sess_d353cd90-5c5a-4657-b3f3-a7bdc60db0e3",
+        "timestamp": 1795780032625
+      },
+      {
+        "executionId": "034fa2b0-287c-40bc-8674-2604516a1bf9",
+        "chatSessionId": "sess_d353cd90-5c5a-4657-b3f3-a7bdc60db0e3",
+        "timestamp": 1795780402788
+      }
+    ],
+    "2.1 Implement `src/rules.js` with all six trick rules": [
+      {
+        "executionId": "d1b5438d-7bc9-4ce5-922d-01211e60fa7f",
+        "chatSessionId": "sess_4519ac2a-0eb6-4ed8-8779-431b990fd81d",
+        "timestamp": 1795780481055
+      },
+      {
+        "executionId": "d1b5438d-7bc9-4ce5-922d-01211e60fa7f",
+        "chatSessionId": "sess_4519ac2a-0eb6-4ed8-8779-431b990fd81d",
+        "timestamp": 1795780590031
+      }
+    ],
+    "2.3 Implement `src/engine.js` with `evaluate(inputText)`": [
+      {
+        "executionId": "d1b5438d-7bc9-4ce5-922d-01211e60fa7f",
+        "chatSessionId": "sess_4519ac2a-0eb6-4ed8-8779-431b990fd81d",
+        "timestamp": 1795780594898
+      },
+      {
+        "executionId": "d1b5438d-7bc9-4ce5-922d-01211e60fa7f",
+        "chatSessionId": "sess_4519ac2a-0eb6-4ed8-8779-431b990fd81d",
+        "timestamp": 1795780633717
+      }
+    ],
+    "2. Implement the Rule File and Detection Engine": [
+      {
+        "executionId": "d1b5438d-7bc9-4ce5-922d-01211e60fa7f",
+        "chatSessionId": "sess_4519ac2a-0eb6-4ed8-8779-431b990fd81d",
+        "timestamp": 1795780634162
+      }
+    ],
+    "3. Checkpoint — Ensure detection logic tests pass": [
+      {
+        "executionId": "21de69cd-e78b-4b37-8446-ba1d0fb571a3",
+        "chatSessionId": "sess_b48de0d0-0b9c-48ad-a122-aff933362e24",
+        "timestamp": 1795780854561
+      },
+      {
+        "executionId": "21de69cd-e78b-4b37-8446-ba1d0fb571a3",
+        "chatSessionId": "sess_b48de0d0-0b9c-48ad-a122-aff933362e24",
+        "timestamp": 1795781114506
+      }
+    ],
+    "4.1 Implement `src/storage.js`": [
+      {
+        "executionId": "2bbba7a1-3ab1-43f3-974f-48214e102268",
+        "chatSessionId": "sess_d50b6d25-1624-4929-9fb3-61e129bf74da",
+        "timestamp": 1795781248729
+      },
+      {
+        "executionId": "2bbba7a1-3ab1-43f3-974f-48214e102268",
+        "chatSessionId": "sess_d50b6d25-1624-4929-9fb3-61e129bf74da",
+        "timestamp": 1795781487038
+      }
+    ],
+    "4.3 Implement `src/samples.js`": [
+      {
+        "executionId": "2bbba7a1-3ab1-43f3-974f-48214e102268",
+        "chatSessionId": "sess_d50b6d25-1624-4929-9fb3-61e129bf74da",
+        "timestamp": 1795781254285
+      },
+      {
+        "executionId": "2bbba7a1-3ab1-43f3-974f-48214e102268",
+        "chatSessionId": "sess_d50b6d25-1624-4929-9fb3-61e129bf74da",
+        "timestamp": 1795781487516
+      }
+    ],
+    "4. Implement storage and samples modules": [
+      {
+        "executionId": "2bbba7a1-3ab1-43f3-974f-48214e102268",
+        "chatSessionId": "sess_d50b6d25-1624-4929-9fb3-61e129bf74da",
+        "timestamp": 1795781487724
+      }
+    ],
+    "5.1 Implement `src/renderer.js`": [
+      {
+        "executionId": "fe701a4b-26b3-44c5-8725-8914c98eae1b",
+        "chatSessionId": "sess_d2d9917c-8c02-47f1-a709-0909d8ccb664",
+        "timestamp": 1795781610160
+      },
+      {
+        "executionId": "fe701a4b-26b3-44c5-8725-8914c98eae1b",
+        "chatSessionId": "sess_d2d9917c-8c02-47f1-a709-0909d8ccb664",
+        "timestamp": 1795781777028
+      }
+    ],
+    "5.3 Implement `src/animation.js`": [
+      {
+        "executionId": "fe701a4b-26b3-44c5-8725-8914c98eae1b",
+        "chatSessionId": "sess_d2d9917c-8c02-47f1-a709-0909d8ccb664",
+        "timestamp": 1795781616156
+      },
+      {
+        "executionId": "fe701a4b-26b3-44c5-8725-8914c98eae1b",
+        "chatSessionId": "sess_d2d9917c-8c02-47f1-a709-0909d8ccb664",
+        "timestamp": 1795781777177
+      }
+    ],
+    "5. Implement renderer and animation modules": [
+      {
+        "executionId": "fe701a4b-26b3-44c5-8725-8914c98eae1b",
+        "chatSessionId": "sess_d2d9917c-8c02-47f1-a709-0909d8ccb664",
+        "timestamp": 1795781777259
+      }
+    ],
+    "6. Build the HTML shell and CSS": [
+      {
+        "executionId": "6c262cb0-9165-48af-b4e9-cbde9b829870",
+        "chatSessionId": "sess_09a39175-8389-47c0-8b6b-9002cec18325",
+        "timestamp": 1795781834403
+      },
+      {
+        "executionId": "6c262cb0-9165-48af-b4e9-cbde9b829870",
+        "chatSessionId": "sess_09a39175-8389-47c0-8b6b-9002cec18325",
+        "timestamp": 1795782009344
+      }
+    ],
+    "7.1 Implement `src/checklist.js`": [
+      {
+        "executionId": "4f387a0e-50d7-4ed8-8ae9-c7bfdcf73cb5",
+        "chatSessionId": "sess_1b9f48b1-c1a0-4987-8e5c-bc6a134c74e7",
+        "timestamp": 1795782070317
+      },
+      {
+        "executionId": "4f387a0e-50d7-4ed8-8ae9-c7bfdcf73cb5",
+        "chatSessionId": "sess_1b9f48b1-c1a0-4987-8e5c-bc6a134c74e7",
+        "timestamp": 1795782143286
+      }
+    ],
+    "7.2 Implement `src/scanner.js`": [
+      {
+        "executionId": "4f387a0e-50d7-4ed8-8ae9-c7bfdcf73cb5",
+        "chatSessionId": "sess_1b9f48b1-c1a0-4987-8e5c-bc6a134c74e7",
+        "timestamp": 1795782148359
+      },
+      {
+        "executionId": "4f387a0e-50d7-4ed8-8ae9-c7bfdcf73cb5",
+        "chatSessionId": "sess_1b9f48b1-c1a0-4987-8e5c-bc6a134c74e7",
+        "timestamp": 1795782236205
+      }
+    ],
+    "7.3 Implement `src/main.js`": [
+      {
+        "executionId": "4f387a0e-50d7-4ed8-8ae9-c7bfdcf73cb5",
+        "chatSessionId": "sess_1b9f48b1-c1a0-4987-8e5c-bc6a134c74e7",
+        "timestamp": 1795782240930
+      },
+      {
+        "executionId": "4f387a0e-50d7-4ed8-8ae9-c7bfdcf73cb5",
+        "chatSessionId": "sess_1b9f48b1-c1a0-4987-8e5c-bc6a134c74e7",
+        "timestamp": 1795782278411
+      }
+    ],
+    "7. Implement checklist component and wire entry point": [
+      {
+        "executionId": "4f387a0e-50d7-4ed8-8ae9-c7bfdcf73cb5",
+        "chatSessionId": "sess_1b9f48b1-c1a0-4987-8e5c-bc6a134c74e7",
+        "timestamp": 1795782278528
+      }
+    ],
+    "8. Checkpoint — Ensure all unit, property, and integration tests pass": [
+      {
+        "executionId": "17597f14-c6c4-4c0f-b622-de95f3ebddcd",
+        "chatSessionId": "sess_7defc145-8866-41c6-9659-e8ba54f7b350",
+        "timestamp": 1795782373834
+      },
+      {
+        "executionId": "17597f14-c6c4-4c0f-b622-de95f3ebddcd",
+        "chatSessionId": "sess_7defc145-8866-41c6-9659-e8ba54f7b350",
+        "timestamp": 1795782447813
+      }
+    ],
+    "9.1 Write renderer unit tests": [
+      {
+        "executionId": "add912ab-d332-4ee9-87ce-eea4b6a8cc66",
+        "chatSessionId": "sess_f19a3a54-a0d6-49c0-9107-0b47fe6b353c",
+        "timestamp": 1795782811198
+      },
+      {
+        "executionId": "add912ab-d332-4ee9-87ce-eea4b6a8cc66",
+        "chatSessionId": "sess_f19a3a54-a0d6-49c0-9107-0b47fe6b353c",
+        "timestamp": 1795784572676
+      }
+    ],
+    "9.3 Add bundle size CI check": [
+      {
+        "executionId": "add912ab-d332-4ee9-87ce-eea4b6a8cc66",
+        "chatSessionId": "sess_f19a3a54-a0d6-49c0-9107-0b47fe6b353c",
+        "timestamp": 1795782819760
+      },
+      {
+        "executionId": "add912ab-d332-4ee9-87ce-eea4b6a8cc66",
+        "chatSessionId": "sess_f19a3a54-a0d6-49c0-9107-0b47fe6b353c",
+        "timestamp": 1795784572860
+      }
+    ],
+    "9. Final integration, bundle verification, and remaining test coverage": [
+      {
+        "executionId": "add912ab-d332-4ee9-87ce-eea4b6a8cc66",
+        "chatSessionId": "sess_f19a3a54-a0d6-49c0-9107-0b47fe6b353c",
+        "timestamp": 1795784572941
+      }
+    ]
+  }
+}
