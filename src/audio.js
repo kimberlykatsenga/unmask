@@ -1,6 +1,8 @@
 /**
  * Audio Module
- * Synthesises a short spooky "whooo" sound with the Web Audio API.
+ * Synthesises spooky sounds with the Web Audio API: a creepy music box,
+ * a hollow mask "thunk", rattling bones, a ghostly wail, and skittering
+ * spider legs.
  * No external files, no downloads, no copyright concerns.
  *
  * Safety rules:
@@ -59,9 +61,110 @@ function makeCtx() {
   }
 }
 
+// ─── Spooky sound helpers ─────────────────────────────────────────────────────
+
+/** Close the context once the sound (plus its echo tail) has finished. */
+function closeLater(ctx, seconds) {
+  setTimeout(() => ctx.close().catch(() => {}), Math.ceil(seconds * 1000) + 100);
+}
+
+/** A buffer of random noise — the raw material for rattles, clicks and breath. */
+function noiseBuffer(ctx, seconds) {
+  const len = Math.max(1, Math.floor(ctx.sampleRate * seconds));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
 /**
- * Play a short "pop" sound — mask flying off.
- * A quick high-frequency burst with a sharp decay.
+ * An echo (like a dark, empty room). Returns the node to connect sounds into.
+ * @param {AudioContext} ctx
+ * @param {number} time      seconds between echoes
+ * @param {number} feedback  0–0.7, how long the echo rings
+ */
+function makeEcho(ctx, time = 0.23, feedback = 0.4) {
+  const input = ctx.createGain();
+  const delayNode = ctx.createDelay(1);
+  delayNode.delayTime.value = time;
+  const fb = ctx.createGain();
+  fb.gain.value = feedback;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.45;
+  const tone = ctx.createBiquadFilter();
+  tone.type = 'lowpass';
+  tone.frequency.value = 1800;
+
+  input.connect(ctx.destination);           // dry sound
+  input.connect(delayNode);
+  delayNode.connect(tone);
+  tone.connect(fb);
+  fb.connect(delayNode);                    // echo repeats
+  tone.connect(wet);
+  wet.connect(ctx.destination);
+  return input;
+}
+
+/** Schedule a short bony "click" (filtered noise tick) at `when`. */
+function boneClick(ctx, out, when, freq, level) {
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer(ctx, 0.05);
+  const band = ctx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = freq;
+  band.Q.value = 6;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(level, when);
+  env.gain.exponentialRampToValueAtTime(0.001, when + 0.045);
+  src.connect(band);
+  band.connect(env);
+  env.connect(out);
+  src.start(when);
+  src.stop(when + 0.05);
+}
+
+/**
+ * Creepy carnival music box — plays while the clown dances.
+ * A slightly out-of-tune minor tune with a soft echo.
+ */
+export function playCreepyTune() {
+  if (!soundAllowed()) return;
+  const ctx = makeCtx();
+  if (!ctx) return;
+
+  try {
+    const out = makeEcho(ctx, 0.27, 0.35);
+    const now = ctx.currentTime;
+    // A minor, music-box style: A5 C6 E6 D#6 E6 C6 A5 B5 (the D# makes it eerie)
+    const notes = [880, 1046.5, 1318.5, 1244.5, 1318.5, 1046.5, 880, 987.8];
+    const step = 0.18;
+
+    notes.forEach((freq, i) => {
+      const t = now + i * step;
+      // Two slightly detuned bells = "old, warped music box"
+      for (const detune of [-14, 9]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        osc.detune.setValueAtTime(detune, t);
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(0.09, t + 0.01);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        osc.connect(env);
+        env.connect(out);
+        osc.start(t);
+        osc.stop(t + 0.55);
+      }
+    });
+    closeLater(ctx, notes.length * step + 1.8);
+  } catch {
+    ctx.close().catch(() => {});
+  }
+}
+
+/**
+ * Mask flying off — a hollow "thunk" plus a breathy whoosh.
  */
 export function playPopSound() {
   if (!soundAllowed()) return;
@@ -69,31 +172,70 @@ export function playPopSound() {
   if (!ctx) return;
 
   try {
+    const out = makeEcho(ctx, 0.19, 0.3);
     const now = ctx.currentTime;
-    const duration = 0.18;
 
+    // Hollow thunk
     const osc = ctx.createOscillator();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(900, now);
-    osc.frequency.exponentialRampToValueAtTime(300, now + duration);
-
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(55, now + 0.25);
     const env = ctx.createGain();
-    env.gain.setValueAtTime(0.35, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
+    env.gain.setValueAtTime(0.5, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
     osc.connect(env);
-    env.connect(ctx.destination);
+    env.connect(out);
     osc.start(now);
-    osc.stop(now + duration);
-    osc.onended = () => ctx.close().catch(() => {});
+    osc.stop(now + 0.32);
+
+    // Whoosh: noise sweeping upwards as the mask flies away
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuffer(ctx, 0.5);
+    const sweep = ctx.createBiquadFilter();
+    sweep.type = 'bandpass';
+    sweep.Q.value = 1.5;
+    sweep.frequency.setValueAtTime(400, now);
+    sweep.frequency.exponentialRampToValueAtTime(3500, now + 0.45);
+    const nEnv = ctx.createGain();
+    nEnv.gain.setValueAtTime(0.0001, now);
+    nEnv.gain.exponentialRampToValueAtTime(0.25, now + 0.08);
+    nEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+    noise.connect(sweep);
+    sweep.connect(nEnv);
+    nEnv.connect(out);
+    noise.start(now);
+    noise.stop(now + 0.5);
+
+    closeLater(ctx, 1.6);
   } catch {
     ctx.close().catch(() => {});
   }
 }
 
 /**
- * Play a short "shriek" sound — clown running away.
- * A rising then falling squeal.
+ * Skeleton falling apart — a clatter of bones.
+ */
+export function playBoneRattle() {
+  if (!soundAllowed()) return;
+  const ctx = makeCtx();
+  if (!ctx) return;
+
+  try {
+    const out = makeEcho(ctx, 0.15, 0.25);
+    const now = ctx.currentTime;
+    let t = now;
+    for (let i = 0; i < 14; i++) {
+      boneClick(ctx, out, t, 1800 + Math.random() * 2200, 0.5 - i * 0.025);
+      t += 0.025 + Math.random() * 0.035;
+    }
+    closeLater(ctx, 1.4);
+  } catch {
+    ctx.close().catch(() => {});
+  }
+}
+
+/**
+ * Skeleton running away — a ghostly, wobbling wail that fades into echo.
  */
 export function playShriekSound() {
   if (!soundAllowed()) return;
@@ -101,27 +243,66 @@ export function playShriekSound() {
   if (!ctx) return;
 
   try {
+    const out = makeEcho(ctx, 0.28, 0.45);
     const now = ctx.currentTime;
-    const duration = 0.5;
+    const duration = 1.1;
 
-    const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
-    // Rises then falls sharply
-    osc.frequency.setValueAtTime(400, now);
-    osc.frequency.exponentialRampToValueAtTime(900, now + 0.15);
-    osc.frequency.exponentialRampToValueAtTime(200, now + duration);
+    const soften = ctx.createBiquadFilter();
+    soften.type = 'lowpass';
+    soften.frequency.value = 2200;
+    soften.connect(out);
 
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0, now);
-    env.gain.linearRampToValueAtTime(0.22, now + 0.05);
-    env.gain.setValueAtTime(0.22, now + 0.2);
-    env.gain.linearRampToValueAtTime(0, now + duration);
+    // Wobble (vibrato) shared by both voices
+    const lfo = ctx.createOscillator();
+    lfo.frequency.setValueAtTime(6.5, now);
+    const lfoAmt = ctx.createGain();
+    lfoAmt.gain.setValueAtTime(18, now);
+    lfo.connect(lfoAmt);
 
-    osc.connect(env);
-    env.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration);
-    osc.onended = () => ctx.close().catch(() => {});
+    for (const [type, mult, level] of [['sine', 1, 0.22], ['triangle', 1.498, 0.08]]) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(520 * mult, now);
+      osc.frequency.exponentialRampToValueAtTime(880 * mult, now + 0.18);
+      osc.frequency.exponentialRampToValueAtTime(230 * mult, now + duration);
+      lfoAmt.connect(osc.frequency);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.exponentialRampToValueAtTime(level, now + 0.08);
+      env.gain.setValueAtTime(level, now + 0.4);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(env);
+      env.connect(soften);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+    lfo.start(now);
+    lfo.stop(now + duration);
+
+    closeLater(ctx, duration + 2);
+  } catch {
+    ctx.close().catch(() => {});
+  }
+}
+
+/**
+ * Spiders scurrying away — fast, tiny, fading leg clicks.
+ */
+export function playSkitterSound() {
+  if (!soundAllowed()) return;
+  const ctx = makeCtx();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+    let t = now;
+    const end = now + 0.9;
+    while (t < end) {
+      const fade = 1 - (t - now) / 0.9;
+      boneClick(ctx, ctx.destination, t, 4000 + Math.random() * 3000, 0.22 * fade + 0.01);
+      t += 0.012 + Math.random() * 0.02;
+    }
+    closeLater(ctx, 1.1);
   } catch {
     ctx.close().catch(() => {});
   }

@@ -25,11 +25,16 @@
  *   clown-mask.webp    — the mask overlay that pops off the dancer's face
  *   clown-shocked.webp — wide-eyed shock after the mask flies away
  *   clown-hide.webp    — hiding / covering face
- *   clown-run.webp     — running off the side of the screen
+ *   clown-run.webp     — running pose (kept hidden to size the clown box)
+ *   clown-run-body/head/hand-back/hand-front.webp — the running skeleton cut
+ *     into pieces (same canvas size) so the head and hands can pop off
  * All are decorative: alt="" and aria-hidden="true".
  */
 
-import { playPopSound, playShriekSound } from './audio.js';
+import {
+  playPopSound, playShriekSound, playCreepyTune, playBoneRattle, playSkitterSound,
+} from './audio.js';
+import { addSpiderWebs, spawnSpiders } from './spiders.js';
 
 // ─── Image paths ──────────────────────────────────────────────────────────────
 
@@ -40,6 +45,11 @@ const IMG = {
   hide:    '/clown/clown-hide.webp',
   run:     '/clown/clown-run.webp',
 };
+
+// The running skeleton, cut into pieces so the head and hands can pop off.
+// Each piece is the same size as clown-run.webp, so they stack perfectly.
+const RUN_PARTS = ['body', 'head', 'hand-back', 'hand-front'];
+const runPartSrc = (part) => `/clown/clown-run-${part}.webp`;
 
 // ─── Clown element factory ────────────────────────────────────────────────────
 
@@ -96,6 +106,62 @@ function setImage(clownEl, src) {
 /** Promise that resolves after `ms` milliseconds. */
 const delay = (ms) => new Promise((res) => setTimeout(res, ms));
 
+// ─── Skeleton falls apart, turns, and runs ───────────────────────────────────
+
+/**
+ * Build the stacked run pieces (body, head, two hands) inside the clown.
+ * The wrapper starts mirrored, so the skeleton first faces back towards
+ * the card; the body then swivels in 3D to face the exit.
+ * @param {HTMLElement} clownEl
+ * @returns {HTMLElement} the wrapper
+ */
+function buildRunParts(clownEl) {
+  const wrap = document.createElement('div');
+  wrap.className = 'clown-parts';
+  wrap.setAttribute('aria-hidden', 'true');
+  for (const part of RUN_PARTS) {
+    const img = document.createElement('img');
+    img.src = runPartSrc(part);
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    img.className = `clown-part clown-part--${part}`;
+    wrap.appendChild(img);
+  }
+  clownEl.appendChild(wrap);
+  return wrap;
+}
+
+/**
+ * Head and hands pop off → body turns to face away → head and hands
+ * swing round after it and snap back on → the skeleton scurries off.
+ * @param {HTMLElement} clownEl
+ */
+async function runFallApartAndFlee(clownEl) {
+  // Keep the run image (hidden) so the clown box has the right size
+  setImage(clownEl, IMG.run);
+  clownEl.classList.remove('clown--tremble');
+  const parts = buildRunParts(clownEl);
+  clownEl.classList.add('clown--split');
+
+  // 1. Pop! Head jumps up, hands fly out a little
+  await delay(16);
+  parts.classList.add('clown-parts--pop');
+  playBoneRattle();
+  playShriekSound();
+  await delay(300);
+
+  // 2. Body swivels round to face away (3D turn)
+  parts.classList.add('clown-parts--turn');
+  await delay(140);
+
+  // 3. Head and hands follow the body round and snap back on
+  parts.classList.add('clown-parts--follow');
+  await delay(460);
+
+  // 4. Scurry off
+  clownEl.classList.add('clown--run-off');
+}
+
 // ─── Full "Unmasked" sequence ─────────────────────────────────────────────────
 
 /**
@@ -112,13 +178,35 @@ async function runUnmaskedSequence(cardEl) {
   clownEl.classList.add('clown--popup');
   document.body.appendChild(clownEl);
 
+  // Spider webs on the card corners + 3D spiders dangling and blinking.
+  // They scurry away right after the clown runs off.
+  addSpiderWebs(cardEl);
+  const spiders = spawnSpiders(cardEl);
+
+  try {
+    await runClownPoses(clownEl, spiders);
+  } catch (err) {
+    // Never leave spiders behind if something goes wrong.
+    // (On success they remove themselves after scurrying off.)
+    spiders.remove();
+    throw err;
+  }
+}
+
+/**
+ * The clown's dance → mask pop → shocked → hide → run sequence.
+ * @param {HTMLElement} clownEl
+ * @param {{ crawlAway: () => Promise<void> }} spiders
+ */
+async function runClownPoses(clownEl, spiders) {
   // One rAF tick lets the browser register the initial transform before
   // the transition to clown--visible starts, so the pop-up spring fires.
   await delay(16);
   clownEl.classList.add('clown--visible');
 
-  // --- Dance ~1.5 s ---
+  // --- Dance ~1.5 s, to a creepy music box ---
   clownEl.classList.add('clown--taunt-bounce');
+  playCreepyTune();
   await delay(1500);
 
   // --- Golden flash ---
@@ -169,13 +257,15 @@ async function runUnmaskedSequence(cardEl) {
   setImage(clownEl, IMG.hide);
   await delay(500);
 
-  // --- Run off + shriek ---
-  setImage(clownEl, IMG.run);
-  clownEl.classList.remove('clown--tremble');
-  clownEl.classList.add('clown--run-off');
-  playShriekSound();
+  // --- Head + hands pop off, body turns, skeleton runs off ---
+  await runFallApartAndFlee(clownEl);
 
-  await delay(700);
+  // Right after the skeleton bolts, the spiders panic and scurry off too.
+  // They clean themselves up, so we don't wait for them.
+  await delay(250);
+  spiders.crawlAway();
+  playSkitterSound();
+  await delay(450);
 
   // Clean up
   clownEl.remove();
