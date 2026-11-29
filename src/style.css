@@ -1133,3 +1133,67 @@ textarea#message-input:focus {
 .btn-3d[hidden] {
   display: none;
 }
+
+/* ── "Protect yourself" box in the result card ───────────────── */
+.protect-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--color-accent);
+  background-color: rgba(200, 151, 58, 0.08);
+}
+
+.protect-box h3 {
+  color: var(--color-accent);
+}
+
+.protect-note {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin-top: var(--space-xs);
+}
+
+.btn-protect {
+  display: inline-flex;
+  justify-content: center;
+  text-decoration: none;
+  background-color: var(--color-accent);
+  color: #1a1206;
+  font-weight: 700;
+}
+
+.btn-protect:hover {
+  filter: brightness(1.1);
+}
+
+.btn-protect:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+/* Two checklists now: space them apart */
+.checklist-section + .checklist-section {
+  margin-top: var(--space-md);
+}
+
+.checklist-section:focus {
+  outline: none;
+}
+
+/* Gold glow when the person jumps to a checklist */
+.checklist-section--flash {
+  animation: checklist-flash 1.6s ease-out;
+  border-radius: var(--radius-lg);
+}
+
+@keyframes checklist-flash {
+  0%   { box-shadow: 0 0 0 0 rgba(200, 151, 58, 0); }
+  20%  { box-shadow: 0 0 0 6px rgba(200, 151, 58, 0.55), 0 0 40px rgba(200, 151, 58, 0.45); }
+  100% { box-shadow: 0 0 0 0 rgba(200, 151, 58, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checklist-section--flash { animation: none; }
+}

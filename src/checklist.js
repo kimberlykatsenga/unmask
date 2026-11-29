@@ -1,6 +1,6 @@
 /**
  * Checklist Component
- * Manages the "Lock your WhatsApp" checklist.
+ * Manages the "Protect your EcoCash" and "Lock your WhatsApp" checklists.
  * Restores persisted tick state on load and saves changes via storage.
  */
 

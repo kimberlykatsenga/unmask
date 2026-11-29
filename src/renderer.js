@@ -168,6 +168,91 @@ function buildNoTricksReminder() {
   return p;
 }
 
+// ─── "Protect yourself" links to the matching checklist ─────────────────────
+
+// Which tricks go after money (EcoCash) and which go after WhatsApp accounts.
+const ECOCASH_TRICKS = ['PIN_Grabber', 'Fake_EcoCash_Link', 'Fake_Loan', 'Fake_Prize'];
+const WHATSAPP_TRICKS = [];
+const BOTH_TRICKS = ['Friend_in_Trouble'];
+
+/**
+ * Decide which checklists to point the person to, based on the tricks found.
+ * Code_Thief can be a WhatsApp code or an EcoCash OTP, so the message text
+ * decides; if it names neither, both are shown.
+ *
+ * @param {Array<{trickName: string}>} findings
+ * @param {string} [text]  the pasted message
+ * @returns {Array<'ecocash'|'whatsapp'>}  in display order
+ */
+export function checklistsFor(findings, text = '') {
+  const want = new Set();
+  const mentionsWhatsApp = /whats\s?app/i.test(text);
+  const mentionsMoney = /eco\s?cash|wallet|\bpin\b|\$|usd|zig|money|loan|prize/i.test(text);
+  for (const f of findings || []) {
+    const t = f.trickName;
+    if (ECOCASH_TRICKS.includes(t)) want.add('ecocash');
+    if (WHATSAPP_TRICKS.includes(t)) want.add('whatsapp');
+    if (BOTH_TRICKS.includes(t)) { want.add('ecocash'); want.add('whatsapp'); }
+    if (t === 'Code_Thief') {
+      if (mentionsWhatsApp) want.add('whatsapp');
+      if (mentionsMoney || !mentionsWhatsApp) want.add('ecocash');
+    }
+  }
+  return ['ecocash', 'whatsapp'].filter((k) => want.has(k));
+}
+
+const PROTECT_LINKS = {
+  ecocash: {
+    href: '#ecocash-checklist',
+    text: 'Protect your EcoCash now',
+    note: 'Scammers want your PIN or code to empty your wallet.',
+  },
+  whatsapp: {
+    href: '#whatsapp-checklist',
+    text: 'Lock your WhatsApp now',
+    note: 'Scammers want your WhatsApp code to take over your account.',
+  },
+};
+
+/**
+ * Build the "Protect yourself" box with a button for each matching checklist.
+ * @param {Array<'ecocash'|'whatsapp'>} kinds
+ * @returns {HTMLElement}
+ */
+function buildProtectBox(kinds) {
+  const box = document.createElement('section');
+  box.className = 'protect-box';
+
+  const heading = document.createElement('h3');
+  heading.textContent = 'Protect yourself';
+  box.appendChild(heading);
+
+  for (const kind of kinds) {
+    const info = PROTECT_LINKS[kind];
+    const note = document.createElement('p');
+    note.className = 'protect-note';
+    note.textContent = info.note;
+    box.appendChild(note);
+
+    const link = document.createElement('a');
+    link.className = `btn btn-protect btn-protect--${kind}`;
+    link.href = info.href;
+    link.textContent = `${info.text} ↓`;
+    link.addEventListener('click', (event) => {
+      const target = document.querySelector(info.href);
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.focus({ preventScroll: true });
+      target.classList.remove('checklist-section--flash');
+      void target.offsetWidth; // restart the glow animation
+      target.classList.add('checklist-section--flash');
+    });
+    box.appendChild(link);
+  }
+  return box;
+}
+
 // ─── Main export ─────────────────────────────────────────────────────────────
 
 /**
@@ -238,6 +323,12 @@ export function buildCard(result, originalText) {
 
   // ── What to do next (Requirement 3.7–3.8) ─────────────────────────────────
   card.appendChild(buildNextSteps(verdict));
+
+  // ── Protect yourself: jump to the matching checklist ──────────────────────
+  if (verdict !== 'No_Known_Tricks') {
+    const kinds = checklistsFor(findings, originalText);
+    if (kinds.length > 0) card.appendChild(buildProtectBox(kinds));
+  }
 
   return card;
 }
