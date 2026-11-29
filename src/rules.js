@@ -173,4 +173,47 @@ export const rules = [
       }
     },
   },
+
+  // ─── 7. WhatsApp_Hijack ─────────────────────────────────────────────────────
+  // How WhatsApp accounts are stolen in Zimbabwe:
+  //  • "I sent you a 6-digit code by mistake, please forward it"
+  //  • fake vote / photo links that make you type a code into Linked devices
+  //  • call-forwarding codes (**21*, *61*, *62*, *67*) so the WhatsApp
+  //    verification call goes to the scammer
+  //  • fake "WhatsApp support" saying your account will be blocked
+  {
+    id: 'WhatsApp_Hijack',
+    severity: 'definite',
+    explanation:
+      'This message is trying to take over your WhatsApp account, either by getting your code or by making you link the scammer\'s device.',
+    match(text) {
+      try {
+        const regex = new RegExp(
+          [
+            // "6-digit code", "six digit code", "8-digit code"
+            String.raw`\b(?:6|six|8|eight)[- ]?digits?\s+code`,
+            // "...code by mistake" / "by mistake ... code"
+            String.raw`\bcode\s+(?:to\s+you\s+)?by\s+mistake`,
+            String.raw`\bby\s+mistake\b[^.!?\n]{0,40}?\bcode\b`,
+            // linking a device / pairing codes
+            String.raw`\blinked\s+devices?\b`,
+            String.raw`\bconnected\s+devices?\b`,
+            String.raw`\blink\s+(?:a\s+|your\s+)?(?:new\s+)?device\b`,
+            String.raw`\bpairing\s+code\b`,
+            // fake vote links used to start the takeover
+            String.raw`\bvote\s+for\s+(?:my|our)\b`,
+            // call-forwarding codes
+            String.raw`\*{1,2}(?:21|61|62|67|004)\*`,
+            // fake WhatsApp staff / account threats
+            String.raw`\bwhats\s?app\s+(?:support|security|team|admin)\b`,
+            String.raw`\byour\s+whats\s?app\s+(?:account\s+)?(?:will\s+be\s+|has\s+been\s+|is\s+)?(?:suspended|blocked|deactivated|banned|deleted|closed)\b`,
+          ].join('|'),
+          'gi',
+        );
+        return spansFromRegex(regex, text);
+      } catch {
+        return [];
+      }
+    },
+  },
 ];

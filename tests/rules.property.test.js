@@ -19,6 +19,7 @@ const TRIGGER_PHRASES = {
   Fake_Prize: ['you have won', "you've won", 'claim your reward', 'claim your prize', 'you are a winner', 'lucky winner'],
   Fake_Loan: ['instant loan', 'emergency loan', 'quick loan', 'upfront fee', 'borrow right now'],
   Friend_in_Trouble: ['stranded', 'can you send me', 'urgent need money'],
+  WhatsApp_Hijack: ['6-digit code', 'six digit code', 'code by mistake', 'Linked devices', 'pairing code', 'vote for my', 'WhatsApp support'],
   // Fake_EcoCash_Link is handled separately — URL-based, not phrase-based
 };
 

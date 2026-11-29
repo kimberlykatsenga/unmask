@@ -6,7 +6,8 @@
  */
 
 import { evaluate } from './engine.js';
-import { buildCard } from './renderer.js';
+import { buildCard, checklistsFor } from './renderer.js';
+import { showChecklists } from './checklist.js';
 import { animateVerdict } from './animation.js';
 
 /**
@@ -48,6 +49,11 @@ export function initScanner() {
     const card = buildCard(result, text);
     resultContainer.appendChild(card);
     resultContainer.hidden = false;
+
+    // Pop up the safety checklist that matches this scam (if any)
+    showChecklists(
+      result.verdict === 'No_Known_Tricks' ? [] : checklistsFor(result.findings, text),
+    );
 
     // Animate the reveal (ghosts + sound are triggered inside animateVerdict)
     animateVerdict(card, result.verdict);

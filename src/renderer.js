@@ -43,6 +43,49 @@ const STEPS_NO_TRICKS = [
   'If anything about the message feels wrong, trust your instinct and check with someone you trust.',
 ];
 
+// Scam-specific steps: what actually helps depends on what the scammer wants.
+
+// WhatsApp takeover: the fix happens inside WhatsApp, not at a shop.
+const STEPS_WHATSAPP = [
+  'Do not reply, do not send any code, and do not click links or dial any number or code in this message.',
+  'Block and report the sender: open the chat, tap their name or number, then tap Block and Report.',
+  'If you already sent a code: open WhatsApp and verify your number again with the new SMS code. This logs the scammer out. Then go to Settings > Linked devices and log out any device you do not know.',
+  'Warn your family, friends and groups by SMS or a phone call, so nobody sends money to someone pretending to be you.',
+  'If your phone suddenly shows "No service", go to an Econet shop with your ID. Someone may have swapped your SIM card.',
+];
+
+// EcoCash theft: protect the PIN, and act fast if money is gone.
+const STEPS_ECOCASH = [
+  'Do not reply, do not click any links, and never send your PIN or any code.',
+  'If you shared your PIN, change it now in the official EcoCash app or on *151#.',
+  'If money was taken, call EcoCash Customer Care on 114 (free) straight away. Then report it to the police and get a case number.',
+  'Delete the message and warn a friend or family member who might get the same one.',
+];
+
+// Hacked friend asking for money: check before you pay.
+const STEPS_FRIEND = [
+  'Do not send any money yet, and do not reply or click any links in the message.',
+  'Call the person on the number you already have to check it is really them. A voice note or a "new number" is not proof.',
+  'If it is not them, their WhatsApp may have been hacked. Tell them by SMS or a call, and warn your shared groups.',
+  'If you already sent money, call EcoCash Customer Care on 114 (free) straight away, then report it to the police.',
+];
+
+/**
+ * Pick the steps that fit the scam that was found.
+ * @param {string} verdict
+ * @param {Array<'ecocash'|'whatsapp'>} kinds  from checklistsFor()
+ * @returns {string[]}
+ */
+export function stepsFor(verdict, kinds = []) {
+  if (verdict === 'No_Known_Tricks') return STEPS_NO_TRICKS;
+  const eco = kinds.includes('ecocash');
+  const wa = kinds.includes('whatsapp');
+  if (eco && wa) return STEPS_FRIEND;
+  if (wa) return STEPS_WHATSAPP;
+  if (eco) return STEPS_ECOCASH;
+  return STEPS_BY_VERDICT[verdict] || STEPS_NO_TRICKS;
+}
+
 const STEPS_BY_VERDICT = {
   Unmasked:        STEPS_UNMASKED,
   Suspicious:      STEPS_SUSPICIOUS,
@@ -135,7 +178,7 @@ function buildFindingCard(finding, originalText) {
  * @param {string} verdict
  * @returns {HTMLElement}
  */
-function buildNextSteps(verdict) {
+function buildNextSteps(verdict, kinds = []) {
   const section = document.createElement('section');
   section.className = 'next-steps';
 
@@ -144,7 +187,7 @@ function buildNextSteps(verdict) {
   section.appendChild(heading);
 
   const list = document.createElement('ol');
-  const steps = STEPS_BY_VERDICT[verdict] || STEPS_NO_TRICKS;
+  const steps = stepsFor(verdict, kinds);
   for (const step of steps) {
     const li = document.createElement('li');
     li.textContent = step;
@@ -172,7 +215,7 @@ function buildNoTricksReminder() {
 
 // Which tricks go after money (EcoCash) and which go after WhatsApp accounts.
 const ECOCASH_TRICKS = ['PIN_Grabber', 'Fake_EcoCash_Link', 'Fake_Loan', 'Fake_Prize'];
-const WHATSAPP_TRICKS = [];
+const WHATSAPP_TRICKS = ['WhatsApp_Hijack'];
 const BOTH_TRICKS = ['Friend_in_Trouble'];
 
 /**
@@ -242,6 +285,7 @@ function buildProtectBox(kinds) {
       const target = document.querySelector(info.href);
       if (!target) return;
       event.preventDefault();
+      target.hidden = false;
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       target.focus({ preventScroll: true });
       target.classList.remove('checklist-section--flash');
@@ -322,13 +366,12 @@ export function buildCard(result, originalText) {
   }
 
   // ── What to do next (Requirement 3.7–3.8) ─────────────────────────────────
-  card.appendChild(buildNextSteps(verdict));
+  // Steps and checklist both depend on what the scammer is after
+  const kinds = verdict === 'No_Known_Tricks' ? [] : checklistsFor(findings, originalText);
+  card.appendChild(buildNextSteps(verdict, kinds));
 
   // ── Protect yourself: jump to the matching checklist ──────────────────────
-  if (verdict !== 'No_Known_Tricks') {
-    const kinds = checklistsFor(findings, originalText);
-    if (kinds.length > 0) card.appendChild(buildProtectBox(kinds));
-  }
+  if (kinds.length > 0) card.appendChild(buildProtectBox(kinds));
 
   return card;
 }

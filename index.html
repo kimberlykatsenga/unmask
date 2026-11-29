@@ -90,8 +90,16 @@
         hidden
       ></section>
 
+      <!-- Safety checklists stay hidden until a scan finds the matching scam.
+           This button shows them all at any time. -->
+      <div class="safety-toggle">
+        <button type="button" id="show-all-checklists" class="btn btn-secondary btn-small" aria-expanded="false">
+          See all safety steps
+        </button>
+      </div>
+
       <!-- EcoCash security checklist -->
-      <section id="ecocash-checklist" class="checklist-section" aria-labelledby="ecocash-checklist-heading" tabindex="-1">
+      <section id="ecocash-checklist" class="checklist-section" aria-labelledby="ecocash-checklist-heading" tabindex="-1" hidden>
         <h2 id="ecocash-checklist-heading" class="checklist-title">Protect your EcoCash</h2>
         <p class="checklist-intro">Scammers want your PIN and one-time codes so they can empty your wallet. Tick each step once you have done it.</p>
 
@@ -186,9 +194,9 @@
       </section>
 
       <!-- WhatsApp security checklist -->
-      <section id="whatsapp-checklist" class="checklist-section" aria-labelledby="checklist-heading" tabindex="-1">
+      <section id="whatsapp-checklist" class="checklist-section" aria-labelledby="checklist-heading" tabindex="-1" hidden>
         <h2 id="checklist-heading" class="checklist-title">Lock your WhatsApp</h2>
-        <p class="checklist-intro">Tick each step once you have done it. Your progress is saved on this device.</p>
+        <p class="checklist-intro">Scammers want your WhatsApp code so they can take over your account and ask your friends for money. Tick each step once you have done it. Your progress is saved on this device.</p>
 
         <ul class="checklist-list" role="list">
 
@@ -281,6 +289,7 @@
                 <span class="checklist-instruction">
                   WhatsApp sends a six-digit code by SMS only when you are registering a device — it will never ask for that code through a chat message, call, or link.
                   If anyone asks you for this code, ignore them: it is a takeover attempt.
+                  Also never type a code from a link or a "vote" page into <strong>Linked devices</strong>, and never dial a code like <strong>**21*</strong> that someone sends you.
                 </span>
               </span>
             </label>

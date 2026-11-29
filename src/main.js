@@ -4,13 +4,14 @@
  */
 
 import { initScanner } from "./scanner.js";
-import { initChecklist } from "./checklist.js";
+import { initChecklist, initShowAllButton } from "./checklist.js";
 import { nextSample } from "./samples.js";
 import { initMuteButton } from "./audio.js";
 import { init3D } from "./scene-gate.js";
 
 initScanner();
 initChecklist();
+initShowAllButton();
 initMuteButton();
 init3D();
 
