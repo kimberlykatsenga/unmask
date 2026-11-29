@@ -7,10 +7,12 @@ import { initScanner } from "./scanner.js";
 import { initChecklist } from "./checklist.js";
 import { nextSample } from "./samples.js";
 import { initMuteButton } from "./audio.js";
+import { init3D } from "./scene-gate.js";
 
 initScanner();
 initChecklist();
 initMuteButton();
+init3D();
 
 // Wire "Try an example" button to cycle through sample scam messages
 const tryExampleBtn = document.getElementById('try-example-btn');

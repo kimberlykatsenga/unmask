@@ -35,6 +35,7 @@ import {
   playPopSound, playShriekSound, playCreepyTune, playBoneRattle, playSkitterSound,
 } from './audio.js';
 import { addSpiderWebs, spawnSpiders } from './spiders.js';
+import { is3DActive, scene3dVerdict, scene3dClownGone } from './scene-gate.js';
 
 // ─── Image paths ──────────────────────────────────────────────────────────────
 
@@ -180,8 +181,15 @@ async function runUnmaskedSequence(cardEl) {
 
   // Spider webs on the card corners + 3D spiders dangling and blinking.
   // They scurry away right after the clown runs off.
-  addSpiderWebs(cardEl);
-  const spiders = spawnSpiders(cardEl);
+  // With the Three.js scene running, its real 3D spiders and webs take over;
+  // otherwise use the lightweight CSS spiders.
+  let spiders;
+  if (is3DActive()) {
+    spiders = { crawlAway: () => scene3dClownGone(), remove: () => {} };
+  } else {
+    addSpiderWebs(cardEl);
+    spiders = spawnSpiders(cardEl);
+  }
 
   try {
     await runClownPoses(clownEl, spiders);
@@ -343,6 +351,9 @@ export async function animateVerdict(cardEl, verdict) {
 
   // Standard card reveal animation
   cardEl.classList.add('verdict-reveal');
+
+  // Let the 3D scene (if running) react: lightning, spiders drop, mood light
+  if (verdict) scene3dVerdict(verdict, cardEl.getBoundingClientRect());
 
   if (verdict === 'Unmasked') {
     // Hide trick cards now; they will be revealed after the clown exits.

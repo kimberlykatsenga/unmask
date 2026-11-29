@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 /**
- * Bundle size checker — asserts gzipped dist/ total is under 50 KB.
- * Requirements: 7.7, 7.8
+ * Bundle size checker.
+ *  • Core app code (HTML, CSS, JS every visitor downloads) must stay under
+ *    50 KB gzipped. Images are listed but not counted as code.
+ *    Requirements: 7.7, 7.8
+ *  • The optional 3D scene (three3d-*.js + scene3d-*.js) is only fetched on
+ *    devices that pass the check in src/scene-gate.js, so it has its own
+ *    budget and does not count against the core 50 KB.
  */
 
 import { readdirSync, readFileSync, statSync } from "fs";
@@ -12,7 +17,10 @@ import { dirname } from "path";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = join(__dirname, "..", "dist");
-const LIMIT_BYTES = 50 * 1024; // 50 KB
+const LIMIT_BYTES = 50 * 1024; // 50 KB — core app
+const LIMIT_3D_BYTES = 200 * 1024; // 200 KB — optional 3D scene
+const isImage = (path) => /\.(webp|png|jpe?g|gif|svg|avif)$/i.test(path);
+const isLazy3D = (path) => /[\\/](three3d|scene3d)-[^\\/]*\.js$/.test(path);
 
 /**
  * Recursively collect all file paths under a directory.
@@ -36,14 +44,21 @@ function collectFiles(dir) {
 const files = collectFiles(DIST_DIR);
 
 let totalGzipped = 0;
+let total3D = 0;
+let totalImages = 0;
 const rows = [];
 
 for (const file of files) {
   const raw = readFileSync(file);
   const compressed = gzipSync(raw, { level: 9 });
-  totalGzipped += compressed.length;
+  const lazy = isLazy3D(file);
+  const image = isImage(file);
+  if (lazy) total3D += compressed.length;
+  else if (image) totalImages += raw.length;
+  else totalGzipped += compressed.length;
   const relPath = file.replace(DIST_DIR, "dist");
-  rows.push({ file: relPath, gzip: compressed.length });
+  const note = lazy ? "  (3D, loaded only on capable devices)" : image ? "  (image, not counted as code)" : "";
+  rows.push({ file: relPath + note, gzip: compressed.length });
 }
 
 // Print per-file breakdown
@@ -53,8 +68,15 @@ for (const { file, gzip } of rows) {
 }
 
 const totalKB = (totalGzipped / 1024).toFixed(2);
-console.log(`\nTotal gzipped: ${totalKB} KB`);
-console.log(`Budget:        ${(LIMIT_BYTES / 1024).toFixed(2)} KB`);
+console.log(`\nCore gzipped:  ${totalKB} KB`);
+console.log(`Core budget:   ${(LIMIT_BYTES / 1024).toFixed(2)} KB`);
+console.log(`Images:        ${(totalImages / 1024).toFixed(2)} KB (already compressed WebP, reported only)`);
+console.log(`3D gzipped:    ${(total3D / 1024).toFixed(2)} KB (budget ${(LIMIT_3D_BYTES / 1024).toFixed(2)} KB)`);
+
+if (total3D > LIMIT_3D_BYTES) {
+  console.error(`\n✗ 3D scene exceeds its ${(LIMIT_3D_BYTES / 1024).toFixed(0)} KB budget`);
+  process.exit(1);
+}
 
 if (totalGzipped > LIMIT_BYTES) {
   console.error(

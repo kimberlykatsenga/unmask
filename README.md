@@ -24,6 +24,19 @@ All detection runs in your browser. The app never reads, stores, or sends your t
 
 ---
 
+## The 3D scene (Three.js)
+
+On laptops and strong phones, the app runs a real-time 3D haunted scene behind the page, built with [Three.js](https://threejs.org):
+
+- Three fully modelled spiders with jointed, hairy legs that move, glossy bodies with gold masquerade markings, and glowing red eyes that blink. They hang on their own silk threads.
+- Silk corner webs with dew drops, a cratered moon, twinkling stars, drifting fog, flickering candles and floating embers.
+- Bloom glow, vignette and film grain, with the camera gently following your mouse (or the tilt of your phone).
+- **It reacts to the verdict.** For a scam, red lightning strikes, the spiders drop down beside the result with blazing eyes, then race back up when the clown runs away. *Suspicious* gives an amber glow, and *No known tricks found* gives calm moonlight.
+
+**Built for Zimbabwe's phones and data costs.** The 3D code is a separate download, and it is only fetched on devices that can handle it. It is skipped when Data Saver is on, on 2G, on phones with under 4 GB of memory, and for people who prefer reduced motion. Those visitors get the lightweight version (about 15 KB of code). There's a **3D on/off** button in the header, and you can add `?3d=on` or `?3d=off` to the address. The scene pauses when the tab is hidden, and lowers its quality automatically if the device starts to struggle.
+
+---
+
 ## Running the app
 
 ```bash
@@ -45,7 +58,7 @@ npm test
 
 - Everything runs in the browser. No server, no backend, no accounts.
 - The text you paste is never stored (not even in `localStorage`), never logged, and never sent anywhere.
-- The only thing saved in `localStorage` is which WhatsApp security checklist items you have ticked.
+- The only things saved in `localStorage` are which WhatsApp security checklist items you have ticked, and whether you switched the 3D scene on or off.
 - There are no analytics scripts, tracking pixels, or external requests of any kind.
 
 ---
