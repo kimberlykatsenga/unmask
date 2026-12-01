@@ -343,3 +343,32 @@ describe('evaluate — verdict', () => {
     expect(f).toHaveProperty('spans');
   });
 });
+
+// ─── Loan_Bait (real fake-loan posts seen on TikTok, Dec 2026) ──────────────
+
+describe('Loan_Bait', () => {
+  const posts = [
+    'EcoCash Micro Loans provide quick access to small loans directly to your phone. The process is simple and paperless.',
+    'Need an EcoCash Loan? SEND US A MESSAGE to learn about eligibility, requirements, and how to apply. EcoCash Loans Available!',
+    'EcoCash LOANS Safe. Fast. Reliable. Loan Approved! Funds sent directly to your EcoCash wallet.',
+    'Big plans? Low interest rate of 1.5%. Loans from $50 to $10,000. No collateral required. Apply now!',
+    'ECOCASH IN CONJUNCTION WITH GIVING OUT LOANS STARTING FROM $100 UP TO $5,000 LESS INTEREST RATES',
+  ];
+  for (const p of posts) {
+    it(`flags: ${p.slice(0, 40)}…`, () => {
+      const r = evaluate(p);
+      expect(findingFor(r, 'Loan_Bait')).toBeDefined();
+      expect(r.verdict).not.toBe('No_Known_Tricks');
+    });
+  }
+
+  it('is only "suspicious" on its own', () => {
+    const r = evaluate('Loan approved! Funds sent directly to your wallet.');
+    expect(r.verdict).toBe('Suspicious');
+  });
+
+  it('does NOT fire on an ordinary message', () => {
+    const r = evaluate('Hi mum, I will be home at 6 for supper.');
+    expect(findingFor(r, 'Loan_Bait')).toBeUndefined();
+  });
+});

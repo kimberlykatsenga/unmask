@@ -214,7 +214,7 @@ function buildNoTricksReminder() {
 // ─── "Protect yourself" links to the matching checklist ─────────────────────
 
 // Which tricks go after money (EcoCash) and which go after WhatsApp accounts.
-const ECOCASH_TRICKS = ['PIN_Grabber', 'Fake_EcoCash_Link', 'Fake_Loan', 'Fake_Prize'];
+const ECOCASH_TRICKS = ['PIN_Grabber', 'Fake_EcoCash_Link', 'Fake_Loan', 'Loan_Bait', 'Fake_Prize'];
 const WHATSAPP_TRICKS = ['WhatsApp_Hijack'];
 const BOTH_TRICKS = ['Friend_in_Trouble'];
 

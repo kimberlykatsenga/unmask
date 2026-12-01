@@ -108,6 +108,44 @@ export const rules = [
     },
   },
 
+  // ─── 4b. Loan_Bait ──────────────────────────────────────────────────────────
+  // Fake "EcoCash loan" pages on TikTok/Facebook. The post itself asks for no
+  // fee — it pulls you into a private chat ("send us a message") where the
+  // fee or your PIN is asked for later. Real EcoCash ads can use similar
+  // words, so this is "suspicious", not "definite".
+  {
+    id: 'Loan_Bait',
+    severity: 'suspicious',
+    explanation:
+      'This looks like a fake loan advert. Scam pages use the EcoCash name to lure you into a private chat, then ask for a "fee" or your PIN.',
+    match(text) {
+      try {
+        const regex = new RegExp(
+          [
+            String.raw`\bloans?\s+(?:are\s+)?available\b`,
+            String.raw`\bgiving\s+out\s+loans?\b`,
+            String.raw`\bloan\s+approved\b`,
+            String.raw`\bin\s+conjunction\s+with\b`,
+            String.raw`\bno\s+collateral\b`,
+            String.raw`\b(?:low|less|lower)\s+interest\s+rates?\b`,
+            String.raw`\bloans?\s+(?:starting\s+)?from\s+\$?\s?\d[\d,]*\s*(?:to|up\s+to)\s+\$?\s?\d[\d,]*`,
+            String.raw`\bstarting\s+from\s+\$\s?\d[\d,]*\s+up\s+to\s+\$\s?\d[\d,]*`,
+            String.raw`\b(?:quick|fast|easy|instant)\s+access\s+to\s+(?:\w+\s+){0,2}loans?\b`,
+            String.raw`\bmicro\s+loans?\b`,
+            String.raw`\bloans?\s+directly\s+to\s+your\s+(?:phone|wallet)\b`,
+            String.raw`\bfunds\s+sent\s+(?:directly\s+)?to\s+your\b`,
+            String.raw`\b(?:send\s+us\s+a\s+message|dm\s+us|inbox\s+us|whats\s?app\s+us|message\s+us)\b[^.!?\n]{0,80}\b(?:apply|loan|eligib)`,
+            String.raw`\bloans?\b[^.!?\n]{0,80}\b(?:send\s+us\s+a\s+message|dm\s+us|inbox\s+us|whats\s?app\s+us|message\s+us)\b`,
+          ].join('|'),
+          'gi',
+        );
+        return spansFromRegex(regex, text);
+      } catch {
+        return [];
+      }
+    },
+  },
+
   // ─── 5. Friend_in_Trouble ───────────────────────────────────────────────────
   {
     id: 'Friend_in_Trouble',
