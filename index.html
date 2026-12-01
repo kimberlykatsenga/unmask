@@ -70,10 +70,16 @@
             <p id="input-error" class="inline-error" role="alert" hidden></p>
           </div>
 
+          <p id="screenshot-status" class="screenshot-status" role="status" aria-live="polite" hidden></p>
+
           <div class="scanner-actions">
             <button type="button" id="try-example-btn" class="btn btn-secondary">
               Try an example
             </button>
+            <label for="screenshot-input" id="screenshot-btn" class="btn btn-secondary" tabindex="0" role="button">
+              📷 Upload screenshot
+            </label>
+            <input type="file" id="screenshot-input" accept="image/*" class="visually-hidden-file" />
             <button type="submit" id="unmask-btn" class="btn btn-primary">
               Unmask
             </button>

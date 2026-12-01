@@ -229,6 +229,35 @@ textarea#message-input:focus {
   transform: scale(0.97);
 }
 
+/* Screenshot upload */
+.visually-hidden-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.btn.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.screenshot-status {
+  font-size: var(--font-size-sm);
+  color: var(--color-accent);
+  margin: 0 0 var(--space-sm);
+}
+
+.screenshot-status.is-error {
+  color: var(--color-danger);
+}
+
+.screenshot-status[hidden] {
+  display: none;
+}
+
 /* ── Result section ─────────────────────────────────────────── */
 .result-section {
   display: flex;

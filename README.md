@@ -58,6 +58,7 @@ npm test
 
 - Everything runs in the browser. No server, no backend, no accounts.
 - The text you paste is never stored (not even in `localStorage`), never logged, and never sent anywhere.
+- **Screenshots are read on your own phone.** The "Upload screenshot" button uses [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache 2.0 licence) to read the words in the picture inside your browser. The picture is never uploaded. The reader files are served from this site (`/public/ocr/`) and are only downloaded the first time someone uses the button.
 - The only things saved in `localStorage` are which WhatsApp security checklist items you have ticked, and whether you switched the 3D scene on or off.
 - There are no analytics scripts, tracking pixels, or external requests of any kind.
 
@@ -65,11 +66,15 @@ npm test
 
 ## How Kiro was used
 
-This project was built entirely with Kiro.
+This project was built with Kiro.
 
 - **Specs** (`/.kiro/specs/unmask/`) — Kiro helped write the requirements document, design document, and task list before a single line of code was written. The spec covers every detection rule, the verdict display, the WhatsApp checklist, and accessibility requirements.
 - **Steering** (`/.kiro/steering/safety.md`) — A steering file keeps Kiro's behaviour aligned with the app's safety principles throughout the whole project: never ask for a PIN, never store pasted text, never call an external API, never claim a message is "safe".
 - **Tasks** (`/.kiro/specs/unmask/tasks.md`) — Kiro tracked each implementation task and worked through them in order, running tests to verify each one before moving on.
+
+---
+
+- **Other help** — After the main build, I used Claude (Anthropic) to help add the "Loan_Bait" rule (tested on real fake-loan posts seen on TikTok in Zimbabwe) and the "Upload screenshot" reader.
 
 ---
 
