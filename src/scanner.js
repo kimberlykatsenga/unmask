@@ -9,6 +9,7 @@ import { evaluate } from './engine.js';
 import { buildCard, checklistsFor } from './renderer.js';
 import { showChecklists } from './checklist.js';
 import { animateVerdict } from './animation.js';
+import { recordCheck, renderHistory } from './history.js';
 
 /**
  * Initialise the scanner: attach a submit handler to the scanner form.
@@ -43,6 +44,10 @@ export function initScanner() {
 
     // Run detection
     const result = evaluate(text);
+
+    // Remember the verdict on this device (never the message itself)
+    recordCheck(result);
+    renderHistory();
 
     // Build the result card and inject it into the result container
     resultContainer.innerHTML = '';

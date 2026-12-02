@@ -264,8 +264,10 @@
         <main class="page-pad">
           <h2 class="screen-title">History</h2>
           <section class="glass note-card">
-            <p>Unmask does not keep a list of your messages. This keeps what you paste private.</p>
-            <p>Each time you close or refresh the page, the message is gone.</p>
+            <p id="history-empty">No checks yet. Your recent checks will show here.</p>
+            <ul id="history-list" class="history-list" role="list"></ul>
+            <p class="history-note">Saved on this phone only. We never save the message you paste, and nothing is sent anywhere.</p>
+            <button type="button" id="clear-history-btn" class="btn btn-ghost btn-small" hidden>Clear history</button>
           </section>
         </main>
       </div>
