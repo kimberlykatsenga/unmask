@@ -145,8 +145,35 @@ Build a mobile-first static scam-detection web app using Vite, plain JavaScript,
     - Add a `package.json` script `"check:bundle"` that runs `vite build` and then asserts the gzipped total of `dist/` is under 50 KB (use a small Node script or `bundlesize` package)
     - _Requirements: 7.7, 7.8_
 
-- [ ] 10. Final checkpoint — Ensure all tests pass and bundle is within size budget
+- [x] 10. Final checkpoint — Ensure all tests pass and bundle is within size budget
   - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 11. Implement website age check feature
+  - [x] 11.1 Implement `src/domain-age.js` — pure extraction and classification functions
+    - Export `registrableDomain(hostname)`: strips subdomains, handles two-part second-level domains (co.zw, co.za, co.uk, etc.)
+    - Export `extractDomains(text)`: pure function; extracts registrable domains (up to 3) and link-shortener hosts from pasted message text; filters out email addresses, file-extension tokens; never makes a network call
+    - Define `SHORTENERS` set (bit.ly, tinyurl.com, t.co, cutt.ly, is.gd, rb.gy, shorturl.at, tiny.cc, ow.ly, rebrand.ly, goo.gl, wa.me, shorturl.asia)
+    - Export `parseRdap(rdapJson)`: pure function; extracts `created`, `expires`, `registrar` from an RDAP JSON response; guards every access with `Array.isArray` and optional chaining; returns nulls rather than throwing
+    - Export `ageLevel(created, now?)`: pure function; returns `{ level, days }` where `level` is `'very-new'` (< 30 days), `'new'` (30–179 days), `'older'` (180+ days), or `'unknown'` (null created)
+    - Export `describeAge(days)`: pure function; returns a human-readable age string ("today", "4 days ago", "3 months ago", "2 years ago")
+    - Export `explainDomain(domain, info, now?)`: pure function; returns `{ level, headline, why, action, details[] }`; danger/warning headline first, plain-words why second, action third; technical facts in `details`; never uses the word "safe"
+    - _Requirements: 9.1, 9.5, 9.7, 9.8, 9.9, 9.10, 9.11, 9.13_
+
+  - [x] 11.2 Implement `lookupDomain` and DOM builders in `src/domain-age.js`
+    - Export `lookupDomain(domain, opts?)`: async; calls `https://rdap.org/domain/{domain}` with `AbortController` timeout (8 s); `credentials: 'omit'`, `referrerPolicy: 'no-referrer'`; returns `{ ok: true, info }` or `{ ok: false, reason: 'not-found' | 'unavailable' }`; accepts `fetchFn` option for test injection
+    - Export `buildExplanation(explained)`: DOM builder; renders headline, why, action paragraphs, then a `<details>` / `<summary>` with the technical facts list; toggles summary label between "Show details" and "Hide details"
+    - Export `buildDomainAgeBox(text, opts?)`: DOM builder and async coordinator; returns `null` when no domains found; builds `<section class="domain-age-box">` with heading, shortener note, privacy note, "Check website age" button, and `aria-live="polite"` results container; on button click: disables button, loops through domains, calls `lookupDomain`, maps response to `explainDomain`, applies CSS modifier class, appends result; lookup is triggered only by the button press
+    - _Requirements: 9.2, 9.3, 9.4, 9.5, 9.6, 9.11, 9.12, 9.14_
+
+  - [x] 11.3 Write unit tests for `src/domain-age.js`
+    - `registrableDomain`: two-part SLD (co.zw, co.uk), regular hostname, bare two-part domain
+    - `extractDomains`: URL with scheme, bare domain, www prefix, email address (not extracted), file extension token (not extracted), link shortener (goes to `shorteners`, not `domains`), more than 3 domains (capped at 3)
+    - `parseRdap`: well-formed RDAP JSON → correct dates and registrar; missing events → null; malformed entities → null registrar
+    - `ageLevel`: 0 days → very-new; 29 days → very-new; 30 days → new; 179 days → new; 180 days → older; null created → unknown
+    - `describeAge`: today, 1 day, 59 days, 60 days, 364 days, 730 days
+    - `explainDomain`: very-new → 🚨 headline; new → ⚠️ headline; older → neutral headline; unknown → ⚠️ headline; none return "safe"
+    - `lookupDomain` (mocked fetch): 200 response → ok:true with parsed info; 404 → ok:false reason:not-found; network error → ok:false reason:unavailable; timeout (abort) → ok:false reason:unavailable
+    - _Requirements: 9.3–9.14_
 
 ## Notes
 
@@ -177,7 +204,10 @@ Build a mobile-first static scam-detection web app using Vite, plain JavaScript,
     { "id": 11, "tasks": ["7.3"] },
     { "id": 12, "tasks": ["8"] },
     { "id": 13, "tasks": ["9.1", "9.2", "9.3"] },
-    { "id": 14, "tasks": ["10"] }
+    { "id": 14, "tasks": ["10"] },
+    { "id": 15, "tasks": ["11.1"] },
+    { "id": 16, "tasks": ["11.2"] },
+    { "id": 17, "tasks": ["11.3"] }
   ]
 }
 ```

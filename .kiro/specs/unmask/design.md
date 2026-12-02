@@ -25,7 +25,9 @@ graph TD
     Scanner --> Engine[src/engine.js]
     Engine --> Rules[src/rules.js]
     Scanner --> Renderer[src/renderer.js]
+    Renderer --> DomainAge[src/domain-age.js]
     Checklist --> Storage[src/storage.js]
+    DomainAge -->|"only domain name, on button press"| RDAP[(rdap.org)]
 ```
 
 ### Module Responsibilities
@@ -38,6 +40,7 @@ graph TD
 | `src/rules.js` | Rule data array; no logic, only data |
 | `src/scanner.js` | Reads input value, calls engine, calls renderer, owns form state |
 | `src/renderer.js` | Builds and injects DOM from a verdict result; handles highlight spans |
+| `src/domain-age.js` | Extracts website names from message text; on button press, looks up each name via RDAP and renders a danger/warning/neutral result card |
 | `src/checklist.js` | Renders checklist items, manages tick events, delegates to storage |
 | `src/storage.js` | Thin wrapper around `localStorage` with graceful fallback |
 | `src/samples.js` | Holds sample message array, implements cycling/selection logic |
@@ -187,6 +190,144 @@ Checks `window.matchMedia('(prefers-reduced-motion: reduce)').matches`. If true,
 
 ---
 
+## Domain Age Check (`src/domain-age.js`)
+
+### Purpose
+
+Scam websites are typically rented for a few days or weeks, used to steal money or codes, then abandoned. Looking up when a website name was first registered is a fast, objective signal of risk. The Domain_Age_Check feature surfaces this signal without ever sending the message text anywhere.
+
+### Privacy contract
+
+The module separates extraction (pure, no network) from lookup (network, on demand):
+
+1. `extractDomains(text)` — pure function, finds website names in the pasted message, returns them. No network call.
+2. `lookupDomain(domain)` — sends **only** the registrable domain name (e.g. `"ecocash-bonus.xyz"`) to `rdap.org`. Called only after the user presses "Check website age". The original message text is never passed to this function and never sent anywhere.
+
+### Exported functions
+
+#### `registrableDomain(hostname) → string`
+
+Cuts a full hostname down to the registrable part a person would actually look up. Handles two-part second-level domains common in Africa and the UK (e.g. `co.zw`, `co.za`, `co.uk`).
+
+```
+"login.ecocash-bonus.xyz"  →  "ecocash-bonus.xyz"
+"pay.ecocash.co.zw"        →  "ecocash.co.zw"
+```
+
+#### `extractDomains(text) → { domains: string[], shorteners: string[] }`
+
+Pure function. Finds all URLs and bare domain-like tokens in `text`. Returns:
+- `domains` — up to `MAX_DOMAINS` (3) registrable domain names, deduplicated, skipping known link shorteners and file extensions (`.pdf`, `.apk`, etc.) and email addresses.
+- `shorteners` — any link-shortener hosts found (bit.ly, tinyurl.com, etc.). These are reported separately; their age is not looked up because a shortener's age tells nothing about the destination.
+
+#### `parseRdap(rdapJson) → { created, expires, registrar }`
+
+Pure function. Extracts three fields from a raw RDAP JSON response:
+- `created` — `Date` from the `"registration"` event, or `null`
+- `expires` — `Date` from the `"expiration"` event, or `null`
+- `registrar` — string from the registrar entity's `fn` vCard field, or `null`
+
+#### `ageLevel(created, now?) → { level, days }`
+
+Pure function. Classifies age:
+
+| `level` | Condition | UI colour |
+|---------|-----------|-----------|
+| `very-new` | under 30 days old | red |
+| `new` | 30–179 days old | yellow |
+| `older` | 180+ days old | neutral |
+| `unknown` | `created` is null | red |
+
+#### `describeAge(days) → string`
+
+Pure function. Returns a human-readable age: `"today"`, `"4 days ago"`, `"3 months ago"`, `"2 years ago"`.
+
+#### `explainDomain(domain, info, now?) → { level, headline, why, action, details }`
+
+Pure function. Builds the plain-words result for one domain. Layout order matches what a non-technical person needs to see first:
+
+1. **headline** — danger or warning statement with the age in plain words
+2. **why** — everyday analogy explaining why a new website is a danger sign
+3. **action** — a single instruction (do not open; do not enter PIN)
+4. **details** — technical facts hidden by default: website name, made-on date, rented-until date, registered-through company, source attribution
+
+Never uses the word "safe". The best result for an older website is a neutral statement that it has been around a while, plus a reminder that scammers can still copy or hack old websites.
+
+#### `lookupDomain(domain, opts?) → Promise<{ ok, info? } | { ok, reason }>`
+
+Async. Calls `https://rdap.org/domain/{domain}`. Sets an `AbortController` timeout (default 8 seconds). Returns:
+- `{ ok: true, info }` — RDAP parsed successfully
+- `{ ok: false, reason: 'not-found' }` — HTTP 404 (domain has no record)
+- `{ ok: false, reason: 'unavailable' }` — network error, timeout, or non-404 HTTP error
+
+The `fetchFn` option lets tests inject a mock instead of the real `fetch`, keeping network calls out of the test suite.
+
+#### `buildExplanation(explained) → DocumentFragment`
+
+DOM builder (not pure — creates DOM nodes). Renders one domain's result in order: headline paragraph, why paragraph, action paragraph, then a `<details>` / `<summary>` element labelled "Show details" containing the technical facts list. The `<details>` toggles the summary label between "Show details" and "Hide details".
+
+#### `buildDomainAgeBox(text, opts?) → HTMLElement | null`
+
+DOM builder and async coordinator. Called by the renderer after the verdict card is inserted. Returns `null` if the message contains no website names.
+
+When website names are present, builds a `<section class="domain-age-box">` containing:
+
+1. A "How old is this website?" heading
+2. A shortener warning note (if any shortener links were found)
+3. A privacy note naming the domains that will be checked and stating the message is not sent
+4. A "Check website age" button
+5. An `aria-live="polite"` results container
+
+On button click:
+- Disables the button and changes its label to "Checking…"
+- Loops through each domain, calls `lookupDomain`, maps the response to an `explainDomain` result (or a fixed "no record" / "unavailable" explanation), applies a CSS modifier class (`domain-age-item--very-new`, `--new`, `--older`, `--unknown`) for colour coding, and appends the `buildExplanation` fragment
+- Sets button label to "Checked" when done
+
+### Age classification and result colours
+
+| Condition | `level` | CSS class | Headline prefix |
+|-----------|---------|-----------|-----------------|
+| Under 30 days old | `very-new` | `domain-age-item--very-new` | 🚨 Danger |
+| 30–179 days old | `new` | `domain-age-item--new` | ⚠️ Be careful |
+| 180+ days old | `older` | `domain-age-item--older` | (neutral, no emoji) |
+| No public record (HTTP 404) | `very-new` (overridden) | `domain-age-item--very-new` | 🚨 Danger |
+| Lookup failed / unavailable | `unknown` | `domain-age-item--unknown` | ⚠️ Be careful |
+
+### Result card layout (one domain)
+
+```
+┌─────────────────────────────────────────────┐
+│  🚨 Danger: this website is 4 days old.      │  ← headline (plain words, danger first)
+│                                             │
+│  Think of it like a stall that opened      │  ← why (everyday analogy)
+│  yesterday but says it is your bank…       │
+│                                             │
+│  What to do: do not open this link.        │  ← action
+│  Do not enter your PIN or any code.        │
+│                                             │
+│  ▶ Show details                             │  ← collapsed by default
+│    • Website name: ecocash-bonus.xyz        │
+│    • Made on: 14 Jan 2025                   │
+│    • Rented until: 14 Jan 2026              │
+│    • Registered through: Namecheap Inc.     │
+│    • Source: the public website record …   │
+└─────────────────────────────────────────────┘
+```
+
+### Error handling
+
+| Scenario | Handling |
+|----------|----------|
+| `extractDomains` called with null/undefined | Treated as empty string; returns `{ domains: [], shorteners: [] }` |
+| `new URL()` throws on a malformed string | Caught silently by the hostname extractor; that token is skipped |
+| File extension tokens (`.pdf`, `.apk`, etc.) | Filtered out in `extractDomains` before they reach `registrableDomain` |
+| Email addresses (`user@domain.com`) | Filtered out by checking the character before the match |
+| `lookupDomain` times out | `AbortController` fires after 8 s; caught, returns `{ ok: false, reason: 'unavailable' }` |
+| `lookupDomain` gets HTTP 404 | Returns `{ ok: false, reason: 'not-found' }`; UI shows the "no public record" danger message |
+| `parseRdap` receives malformed JSON | Pure function; guards every access with `Array.isArray` and optional chaining; returns nulls rather than throwing |
+
+---
+
 ## Data Models
 
 ### EngineResult
@@ -242,6 +383,37 @@ interface ChecklistItem {
 ### localStorage Schema
 
 Keys follow the pattern `unmask_checklist_{id}` (e.g. `unmask_checklist_two-step-verification`). Values are the string `"1"` (ticked) or absent/`"0"` (unticked). No other keys are written.
+
+### DomainAgeInfo
+
+```ts
+interface DomainAgeInfo {
+  created:   Date | null;   // date the domain was first registered
+  expires:   Date | null;   // date the registration expires
+  registrar: string | null; // company that registered it (from RDAP)
+}
+```
+
+### DomainAgeResult
+
+```ts
+interface DomainAgeResult {
+  level:    'very-new' | 'new' | 'older' | 'unknown';
+  headline: string;   // danger/warning statement shown first
+  why:      string;   // plain-words reason shown second
+  action:   string;   // what the user should do, shown third
+  details:  string[]; // technical facts hidden under "Show details"
+}
+```
+
+### AgeClassification
+
+```ts
+interface AgeClassification {
+  level: 'very-new' | 'new' | 'older' | 'unknown';
+  days:  number | null;   // null when created date is unavailable
+}
+```
 
 ---
 
@@ -428,6 +600,38 @@ The `verdict-reveal` class is added by `animation.js` after the result card is i
 
 ---
 
+### Property 11: extractDomains never sends data, is pure
+
+*For any* input string, calling `extractDomains(text)` SHALL return a plain object with no network calls, no DOM access, and no side effects, and all returned items SHALL be strings.
+
+**Validates: Requirement 9.1, 9.5**
+
+---
+
+### Property 12: ageLevel thresholds are consistent
+
+*For any* `created` date, `ageLevel` SHALL return `"very-new"` when days < 30, `"new"` when 30 ≤ days < 180, `"older"` when days ≥ 180, and `"unknown"` when `created` is null. The returned `days` value SHALL equal `Math.floor((now - created) / DAY)` when `created` is not null.
+
+**Validates: Requirements 9.7, 9.8**
+
+---
+
+### Property 13: explainDomain result never contains the word "safe"
+
+*For any* domain name and `DomainAgeInfo`, the `headline`, `why`, `action`, and every `details` entry returned by `explainDomain` SHALL NOT contain the word "safe" (case-insensitive).
+
+**Validates: Requirement 9.13**
+
+---
+
+### Property 14: lookupDomain only sends the domain name
+
+`lookupDomain` SHALL call `fetchFn` with a URL of the form `https://rdap.org/domain/{domain}` where `{domain}` is `encodeURIComponent(domain)`. The URL SHALL NOT contain any part of the original message text.
+
+**Validates: Requirements 9.3, 9.5**
+
+---
+
 ## Error Handling
 
 | Scenario | Handling |
@@ -437,6 +641,9 @@ The `verdict-reveal` class is added by `animation.js` after the result card is i
 | `localStorage` throws on read or write | `storage.js` catches; checklist displays without persistence |
 | Regex engine throws on pathological input | Each `match()` function wraps its regex call in try/catch; returns `[]` on error |
 | `animateVerdict` called before card is in DOM | Guard check; no-op if `cardEl` is null |
+| `lookupDomain` times out | `AbortController` fires after 8 s; caught, returns `{ ok: false, reason: 'unavailable' }`; UI shows unavailable message |
+| `lookupDomain` gets HTTP 404 | Returns `{ ok: false, reason: 'not-found' }`; UI shows the "no public record" danger result |
+| `extractDomains` matches a file extension or email address | Filtered out before returning; never passed to `lookupDomain` |
 
 ---
 
@@ -465,6 +672,7 @@ tests/
   storage.test.js      — localStorage wrapper (happy path + failure)
   samples.test.js      — Sample cycling and distinctness
   renderer.test.js     — DOM output tests (jsdom environment)
+  domain-age.test.js   — extractDomains, parseRdap, ageLevel, describeAge, explainDomain unit tests; lookupDomain with mocked fetch
   engine.property.js   — Property-based tests (fast-check)
 ```
 

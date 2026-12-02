@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Safety rules check",
+      "trigger": "PostFileSave",
+      "description": "When renderer.js, rules.js or domain-age.js is saved, check all user-facing text against the safety rules in .kiro/steering/safety.md.",
+      "matcher": "src/(renderer|rules|domain-age)\\.js$",
+      "action": {
+        "type": "agent",
+        "prompt": "A file that produces user-facing text was just saved. Check it against every rule in .kiro/steering/safety.md and report any violation clearly.\n\nSpecifically look for:\n1. The word \"safe\" (any capitalisation) in any string shown to the user — this is always a violation.\n2. Any input field (or code that creates one) asking for a PIN, password, verification code, or any personal credential.\n3. Any fetch/network call that sends the original message text, or anything other than a bare website name, to an external server.\n4. Any user-facing string that is long, jargon-heavy, or hard for a non-technical person to understand — flag sentences over ~25 words or sentences that contain technical terms without a plain explanation.\n5. Any text that tells the user a message or website is \"safe\", \"verified\", \"clean\", \"legitimate\", or any phrase with the same meaning.\n\nFor each violation: name the file, the line number, quote the offending text, and say in one sentence why it breaks the rule.\nIf no violations are found, say: \"Safety check passed — no violations found.\""
+      }
+    }
+  ]
+}

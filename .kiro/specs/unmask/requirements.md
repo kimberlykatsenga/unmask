@@ -19,6 +19,10 @@ Unmask is a mobile-first static web application that helps ordinary phone users 
 - **WCAG_AA**: Web Content Accessibility Guidelines 2.1 Level AA contrast ratio requirements (minimum 4.5:1 for normal text, 3:1 for large text).
 - **EcoCash_Domain**: Either `ecocash.co.zw` or `ecocashholdings.co.zw`.
 - **localStorage**: The browser's `localStorage` Web Storage API, used only for checklist tick state.
+- **Domain_Age_Check**: The feature in `src/domain-age.js` that extracts website names from a message and looks up their public RDAP record on demand.
+- **RDAP**: Registration Data Access Protocol — the modern public record for website name registrations, successor to WHOIS.
+- **Registrable_Domain**: The shortest part of a hostname that a person actually registers, e.g. "ecocash-bonus.xyz" from "login.ecocash-bonus.xyz".
+- **Age_Level**: The danger classification of a website's age: `very-new` (under 30 days, red), `new` (30–180 days, yellow), `older` (180+ days, neutral), or `unknown` / `not-found` (red).
 
 ---
 
@@ -140,6 +144,29 @@ Unmask is a mobile-first static web application that helps ordinary phone users 
 6. THE App SHALL NOT use any real company logos or registered trademarks as graphical assets.
 7. THE App SHALL load its initial view within 3 seconds on a 3G mobile data connection (approximately 1 Mbps download).
 8. THE App SHALL NOT load any resource from an external CDN or third-party server; all assets SHALL be bundled or inlined at build time.
+
+---
+
+### Requirement 9: Website Age Check
+
+**User Story:** As a Zimbabwe phone user, I want to know how old a website in a suspicious message is, so that I can tell whether it was made recently — the way scam sites usually are.
+
+#### Acceptance Criteria
+
+1. WHEN the pasted message contains one or more website names, THE App SHALL display a "How old is this website?" section below the verdict card.
+2. THE "How old is this website?" section SHALL contain a clearly labelled "Check website age" button.
+3. WHEN the user presses "Check website age", THE App SHALL look up the public registration record (RDAP/WHOIS) for each website name found in the message.
+4. THE App SHALL NEVER look up a website name before the user presses "Check website age".
+5. THE App SHALL NEVER send the message text to any external server. Only the website name (e.g. "ecocash-bonus.xyz") is sent, and only to rdap.org.
+6. THE App SHALL look up at most three website names per message.
+7. WHEN a website is under 30 days old, THE App SHALL display a red danger result for that website.
+8. WHEN a website is between 30 and 180 days old, THE App SHALL display a yellow warning result for that website.
+9. WHEN no public record is found for a website, THE App SHALL display a red danger result for that website.
+10. WHEN a website age result is displayed, THE App SHALL show: a danger or warning headline first, then a plain-words explanation of why age matters, then a "what to do" instruction.
+11. THE technical facts (date made, rented until, registered through) SHALL be hidden by default under a "Show details" disclosure element, and SHALL NOT appear in the main result.
+12. WHEN a message contains a short-link (such as bit.ly or tinyurl.com), THE App SHALL display a note warning that short links hide the real website, and SHALL NOT attempt to look up the short-link domain's age.
+13. THE App SHALL NEVER tell the user a website is "safe". The best result for an older website is a neutral statement that it has been around for some time, followed by a reminder that scammers can copy or hack old websites.
+14. THE lookup uses rdap.org, a free public service. THE App SHALL handle timeout and unavailable responses gracefully with a plain-words explanation, and SHALL NOT throw an unhandled error.
 
 ---
 
