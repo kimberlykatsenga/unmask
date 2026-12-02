@@ -6,6 +6,8 @@
  * The word "safe" never appears in any rendered output.
  */
 
+import { buildDomainAgeBox } from './domain-age.js';
+
 // ─── Verdict display text (Requirement 3.1–3.3) ──────────────────────────────
 
 const VERDICT_TEXT = {
@@ -372,6 +374,10 @@ export function buildCard(result, originalText) {
 
   // ── Protect yourself: jump to the matching checklist ──────────────────────
   if (kinds.length > 0) card.appendChild(buildProtectBox(kinds));
+
+  // ── How old is this website? (only if the message has a link) ─────────────
+  const ageBox = buildDomainAgeBox(originalText);
+  if (ageBox) card.appendChild(ageBox);
 
   return card;
 }
