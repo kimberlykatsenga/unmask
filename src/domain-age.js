@@ -138,36 +138,72 @@ function formatDate(d) {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+// Everyday example used for new websites, so anyone can understand why age matters.
+const STALL_EXAMPLE =
+  'Think of it like a stall that opened yesterday but says it is your bank. ' +
+  'Real banks have had their websites for many years. Scammers rent a website ' +
+  'for a few days, take people\'s money, then shut it down so nobody can find them.';
+
+const DO_NOT_OPEN = 'What to do: do not open this link. Do not enter your PIN or any code.';
+
 /**
- * Turn the facts into short, plain sentences for the result card (pure).
+ * Turn the facts into a plain-words explanation for the result card (pure).
+ * Order: danger first (headline), then why (everyday example), then what to do.
+ * The technical facts go in `details`, shown only when the person asks.
  * Never uses the word "safe".
+ *
  * @param {string} domain
  * @param {{ created: Date|null, expires: Date|null, registrar: string|null }} info
  * @param {Date} [now]
- * @returns {{ level: string, lines: string[] }}
+ * @returns {{ level: string, headline: string, why: string, action: string, details: string[] }}
  */
 export function explainDomain(domain, info, now = new Date()) {
   const { level, days } = ageLevel(info.created, now);
-  const lines = [];
+
+  const details = [`Website name: ${domain}`];
+  if (info.created) details.push(`Made on: ${formatDate(info.created)}`);
+  if (info.expires) details.push(`Rented until: ${formatDate(info.expires)}`);
+  if (info.registrar) details.push(`Registered through: ${info.registrar}`);
+  details.push('Source: the public website record (RDAP / WHOIS).');
 
   if (level === 'unknown') {
-    lines.push(`We could not find when ${domain} was made.`);
-    lines.push('Be careful. Do not enter any PIN, code or password on it.');
-    return { level, lines };
+    return {
+      level,
+      headline: '⚠️ Be careful: we could not find when this website was made.',
+      why: 'Real banks and big companies have a clear public record. A website with no clear record could be fake.',
+      action: DO_NOT_OPEN,
+      details,
+    };
   }
 
-  lines.push(`${domain} was made ${describeAge(days)} (${formatDate(info.created)}).`);
-  if (info.expires) lines.push(`It is rented until ${formatDate(info.expires)}.`);
-  if (info.registrar) lines.push(`Registered through: ${info.registrar}.`);
+  const age = describeAge(days);
+  const ageWords = age === 'today' ? 'made today' : `only ${age.replace(' ago', '')} old`;
 
   if (level === 'very-new') {
-    lines.push('Warning: this website is brand new. Scam websites are often only a few days old and disappear after taking your money.');
-  } else if (level === 'new') {
-    lines.push('This website is quite new. Real banks and big companies have had their websites for many years.');
-  } else {
-    lines.push('This website is not new. That is a good sign, but old websites can still be used for scams. Never share your PIN or codes.');
+    return {
+      level,
+      headline: `🚨 Danger: this website is ${ageWords}.`,
+      why: STALL_EXAMPLE,
+      action: DO_NOT_OPEN,
+      details,
+    };
   }
-  return { level, lines };
+  if (level === 'new') {
+    return {
+      level,
+      headline: `⚠️ Be careful: this website is new (${age.replace(' ago', '')} old).`,
+      why: STALL_EXAMPLE,
+      action: DO_NOT_OPEN,
+      details,
+    };
+  }
+  return {
+    level,
+    headline: `This website has been around for ${age.replace(' ago', '')}.`,
+    why: 'That is a good sign, but scammers can still copy old websites or hack them.',
+    action: 'What to do: never share your PIN or codes with anyone, even on a website you know.',
+    details,
+  };
 }
 
 /**
@@ -207,6 +243,37 @@ function para(text, className) {
   if (className) p.className = className;
   p.textContent = text;
   return p;
+}
+
+/**
+ * Lay out one website's result: danger, why, what to do, then hidden details.
+ * @param {{ headline: string, why: string, action: string, details: string[] }} e
+ * @returns {DocumentFragment}
+ */
+export function buildExplanation(e) {
+  const frag = document.createDocumentFragment();
+  frag.appendChild(para(e.headline, 'domain-age-headline'));
+  frag.appendChild(para(e.why, 'domain-age-why'));
+  frag.appendChild(para(e.action, 'domain-age-action'));
+
+  // Technical facts are always there, but folded away until someone taps.
+  const more = document.createElement('details');
+  more.className = 'domain-age-details';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Show details';
+  more.appendChild(summary);
+  const list = document.createElement('ul');
+  for (const d of e.details) {
+    const li = document.createElement('li');
+    li.textContent = d;
+    list.appendChild(li);
+  }
+  more.appendChild(list);
+  more.addEventListener('toggle', () => {
+    summary.textContent = more.open ? 'Hide details' : 'Show details';
+  });
+  frag.appendChild(more);
+  return frag;
 }
 
 /**
@@ -267,25 +334,28 @@ export function buildDomainAgeBox(text, opts = {}) {
       results.appendChild(item);
 
       const answer = await lookupDomain(domain, opts);
-      let level;
-      let lines;
+      let explained;
       if (answer.ok) {
-        ({ level, lines } = explainDomain(domain, answer.info));
+        explained = explainDomain(domain, answer.info);
       } else if (answer.reason === 'not-found') {
-        level = 'very-new';
-        lines = [
-          `${domain} has no public record.`,
-          'It may have expired already, or it may not be a real website. Do not open it.',
-        ];
+        explained = {
+          level: 'very-new',
+          headline: '🚨 Danger: this website has no public record.',
+          why: 'Every real website has a public record. This one may have expired already after a scam, or it may be fake.',
+          action: DO_NOT_OPEN,
+          details: [`Website name: ${domain}`, 'Public record: not found.'],
+        };
       } else {
-        level = 'unknown';
-        lines = [
-          `We could not check ${domain} right now (some country endings like .co.zw cannot be checked, or the internet is slow).`,
-          'Be careful. Do not enter any PIN, code or password on it.',
-        ];
+        explained = {
+          level: 'unknown',
+          headline: '⚠️ Be careful: we could not check this website right now.',
+          why: 'Some country endings like .co.zw cannot be checked, or the internet may be slow.',
+          action: DO_NOT_OPEN,
+          details: [`Website name: ${domain}`, 'Public record: could not be checked.'],
+        };
       }
-      item.classList.add(`domain-age-item--${level}`);
-      for (const line of lines) item.appendChild(para(line));
+      item.classList.add(`domain-age-item--${explained.level}`);
+      item.appendChild(buildExplanation(explained));
     }
 
     btn.textContent = 'Checked';

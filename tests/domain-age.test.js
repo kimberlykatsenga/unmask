@@ -77,25 +77,36 @@ describe('parseRdap', () => {
 });
 
 describe('ageLevel and explainDomain', () => {
-  it('marks a 4-day-old website as very new with a warning', () => {
+  it('puts the danger first, then why, then what to do', () => {
     const info = parseRdap(rdapSample('2026-11-28T09:00:00Z'));
     expect(ageLevel(info.created, NOW)).toEqual({ level: 'very-new', days: 4 });
-    const { level, lines } = explainDomain('ecocash-promo.top', info, NOW);
-    expect(level).toBe('very-new');
-    expect(lines[0]).toContain('made 4 days ago');
-    expect(lines.join(' ')).toContain('Warning');
+    const e = explainDomain('ecocash-promo.top', info, NOW);
+    expect(e.level).toBe('very-new');
+    expect(e.headline).toBe('🚨 Danger: this website is only 4 days old.');
+    expect(e.why).toContain('stall that opened yesterday');
+    expect(e.action).toContain('do not open this link');
+  });
+
+  it('keeps the technical facts in details', () => {
+    const e = explainDomain('ecocash-promo.top', parseRdap(rdapSample('2026-11-28T09:00:00Z')), NOW);
+    const d = e.details.join(' | ');
+    expect(d).toContain('Made on: 28 Nov 2026');
+    expect(d).toContain('Rented until: 28 Nov 2027');
+    expect(d).toContain('Registered through: Cheap Names Ltd');
   });
 
   it('marks a 3-month-old website as new', () => {
     expect(ageLevel(new Date('2026-09-01T00:00:00Z'), NOW).level).toBe('new');
+    const e = explainDomain('x.top', { created: new Date('2026-09-01T00:00:00Z'), expires: null, registrar: null }, NOW);
+    expect(e.headline).toBe('⚠️ Be careful: this website is new (3 months old).');
   });
 
   it('never calls an old website "safe"', () => {
-    const info = parseRdap(rdapSample('2010-01-01T00:00:00Z'));
-    const { level, lines } = explainDomain('example.com', info, NOW);
-    expect(level).toBe('older');
-    expect(lines.join(' ').toLowerCase()).not.toMatch(/\bsafe\b/);
-    expect(lines.join(' ')).toContain('Never share your PIN');
+    const e = explainDomain('example.com', parseRdap(rdapSample('2010-01-01T00:00:00Z')), NOW);
+    expect(e.level).toBe('older');
+    const all = [e.headline, e.why, e.action, ...e.details].join(' ');
+    expect(all.toLowerCase()).not.toMatch(/\bsafe\b/);
+    expect(e.action).toContain('never share your PIN');
   });
 });
 
@@ -125,6 +136,14 @@ describe('result card box', () => {
 
     box.querySelector('button').click();
     await vi.waitFor(() => expect(box.querySelector('.domain-age-item--very-new')).not.toBeNull());
+    // Danger first, what to do, and details folded away until tapped
+    const item = box.querySelector('.domain-age-item');
+    expect(item.firstElementChild.className).toBe('domain-age-headline');
+    expect(item.querySelector('.domain-age-action')).not.toBeNull();
+    const details = item.querySelector('details');
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary').textContent).toBe('Show details');
+    expect(details.textContent).toContain('Made on:');
     // The pasted message itself was never sent
     expect(JSON.stringify(fetchFn.mock.calls)).not.toContain('prize');
   });

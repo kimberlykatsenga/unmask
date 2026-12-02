@@ -1284,6 +1284,29 @@ textarea#message-input:focus {
 }
 .domain-age-item p + p { margin-top: var(--space-xs); }
 .domain-age-item--very-new { border-left-color: var(--color-danger); }
-.domain-age-item--very-new p:last-child { color: var(--color-danger); font-weight: 600; }
+.domain-age-headline {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-text);
+}
+.domain-age-item--very-new .domain-age-headline { color: var(--color-danger); font-size: var(--font-size-lg); }
+.domain-age-item--new .domain-age-headline,
+.domain-age-item--unknown .domain-age-headline { color: var(--color-warning); }
+.domain-age-why { color: var(--color-text-muted); }
+.domain-age-action { font-weight: 600; }
+.domain-age-details { margin-top: var(--space-sm); }
+.domain-age-details summary {
+  cursor: pointer;
+  color: var(--color-accent);
+  text-decoration: underline;
+  min-height: 2rem;
+  display: inline-flex;
+  align-items: center;
+}
+.domain-age-details ul {
+  margin: var(--space-xs) 0 0 var(--space-lg);
+  color: var(--color-text-muted);
+}
+.domain-age-item--unknown { border-left-color: var(--color-warning); }
 .domain-age-item--new { border-left-color: var(--color-warning); }
 .domain-age-item--older { border-left-color: var(--color-safe-alt); }
