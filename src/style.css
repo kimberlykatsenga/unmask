@@ -1,24 +1,64 @@
 /* ============================================================
-   Unmask — masquerade-dark theme
-   Mobile-first, single-column, max-width 600px
+   Unmask — blood-moon night theme
+   Colours: black and red only (plus one calm green for "no known
+   tricks" results). Headings: Pirata One. Everything else: Poppins.
+   Fonts are bundled with the app (from the @fontsource npm packages),
+   so the page makes no outside calls to load them.
+   Mobile-first. On wide screens the app stays a ~420px column.
    ============================================================ */
+
+/* Fonts: the files come from the @fontsource npm packages (woff2 only). */
+@font-face {
+  font-family: 'Pirata One';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../node_modules/@fontsource/pirata-one/files/pirata-one-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../node_modules/@fontsource/poppins/files/poppins-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../node_modules/@fontsource/poppins/files/poppins-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../node_modules/@fontsource/poppins/files/poppins-latin-600-normal.woff2') format('woff2');
+}
 
 /* ── Custom properties ──────────────────────────────────────── */
 :root {
-  --color-bg:          #0d0a12;   /* deep near-black purple */
-  --color-surface:     #1a1424;   /* card/surface background */
-  --color-accent:      #c8973a;   /* candlelight gold */
-  --color-accent-glow: #c8973a44; /* glow tint */
-  --color-danger:      #e05252;   /* Unmasked verdict */
-  --color-warning:     #d4a017;   /* Suspicious verdict */
-  --color-safe-alt:    #4a9e7f;   /* No_Known_Tricks verdict (never labelled "safe") */
-  --color-text:        #f0eaf8;   /* primary text — ~14:1 on --color-bg */
-  --color-text-muted:  #a899c0;   /* secondary text — ~4.6:1 on --color-bg */
-  --color-highlight:   #c8973a33; /* span highlight background */
+  --color-bg:          #0B0B0D;                    /* black */
+  --color-surface:     rgba(255, 255, 255, 0.08);  /* frosted glass */
+  --color-surface-border: rgba(255, 255, 255, 0.18);
+  --color-accent:      #FF6B78;                    /* light red: links, active menu */
+  --color-accent-glow: rgba(255, 107, 120, 0.28);
+  --color-danger:      #FF4757;                    /* "It's a Scam!" */
+  --color-warning:     #FF8F6B;                    /* "Be careful" */
+  --color-safe-alt:    #5FD08A;                    /* calm green: "No known tricks" */
+  --color-text:        #FFFFFF;                    /* ~19:1 on --color-bg */
+  --color-text-muted:  rgba(255, 255, 255, 0.76);  /* ~9:1 on --color-bg */
+  --color-highlight:   rgba(255, 71, 87, 0.3);
+  --color-silhouette:  #020202;
 
-  --radius-sm:   0.375rem;
-  --radius-md:   0.625rem;
-  --radius-lg:   1rem;
+  --grad-burgundy: linear-gradient(135deg, #9E1830, #6E0B19);
+  --text-on-burgundy: #FFF1F3;
+
+  --radius-sm:   0.5rem;
+  --radius-md:   1rem;
+  --radius-lg:   1.75rem;   /* 28px: cards */
+  --radius-pill: 999px;
 
   --space-xs:  0.25rem;
   --space-sm:  0.5rem;
@@ -26,7 +66,8 @@
   --space-lg:  1.5rem;
   --space-xl:  2rem;
 
-  --font-base: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-heading: 'Pirata One', 'UnifrakturCook', Georgia, serif;
+  --font-base: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-size-sm:   0.875rem;
   --font-size-base: 1rem;
   --font-size-lg:   1.125rem;
@@ -34,6 +75,7 @@
   --font-size-2xl:  1.75rem;
 
   --transition-fast: 150ms ease;
+  --column: 420px;
 }
 
 /* ── Reset ──────────────────────────────────────────────────── */
@@ -45,7 +87,8 @@
 
 /* ── Base ───────────────────────────────────────────────────── */
 html {
-  min-width: 360px;
+  min-width: 320px;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -55,16 +98,75 @@ body {
   font-size: var(--font-size-base);
   line-height: 1.6;
   min-height: 100dvh;
-  padding: var(--space-md);
+  overflow-x: hidden;
 }
 
-/* Centre and constrain the layout */
-.site-header,
-.main-content,
-.site-footer {
-  max-width: 600px;
-  margin-inline: auto;
+h1, h2, h3 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Hidden SVG drawings that the scenes reuse */
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* ── Night sky (fixed, behind everything) ───────────────────── */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(75% 55% at 0% 0%,     rgba(58, 14, 26, 1) 0%, rgba(58, 14, 26, 0) 70%),
+    radial-gradient(75% 55% at 100% 100%, rgba(42, 10, 16, 1) 0%, rgba(42, 10, 16, 0) 70%),
+    radial-gradient(60% 45% at 100% 0%,   rgba(42, 10, 16, 0.9) 0%, rgba(42, 10, 16, 0) 70%),
+    radial-gradient(60% 45% at 0% 100%,   rgba(58, 14, 26, 0.9) 0%, rgba(58, 14, 26, 0) 70%),
+    var(--color-bg);
+}
+
+/* The wide-screen drawing is hidden on phones (the phone scene is in the column) */
+.sky-art {
+  display: none;
+  position: absolute;
+  inset: 0;
   width: 100%;
+  height: 100%;
+}
+
+.sky-moon {
+  transition: opacity 0.6s ease;
+}
+
+/* ── The phone-sized column ─────────────────────────────────── */
+.app {
+  position: relative;
+  z-index: 1;
+  width: min(100%, var(--column));
+  margin-inline: auto;
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+
+.screen {
+  display: none;
+}
+
+body[data-view="home"]    #screen-home,
+body[data-view="history"] #screen-history,
+body[data-view="learn"]   #screen-learn {
+  display: block;
+}
+
+body[data-view="result"] #screen-result {
+  display: flex;
 }
 
 /* ── Utility ────────────────────────────────────────────────── */
@@ -78,64 +180,147 @@ body {
   border: 0;
 }
 
-/* ── Header ─────────────────────────────────────────────────── */
-.site-header {
-  padding-block: var(--space-xl) var(--space-lg);
-  border-bottom: 1px solid var(--color-accent-glow);
+/* Frosted glass card */
+.glass,
+.findings-section,
+.next-steps,
+.protect-box,
+.domain-age-box,
+.note-card,
+.checklist-item {
+  background: var(--color-surface);
+  border: 1px solid var(--color-surface-border);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+}
+
+/* ── Home scene + title ─────────────────────────────────────── */
+.scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 420 / 330;
+}
+
+.scene-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .site-title {
-  font-size: var(--font-size-2xl);
-  font-weight: 700;
-  color: var(--color-accent);
-  letter-spacing: 0.04em;
-  line-height: 1.2;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10%;
+  text-align: center;
+  font-size: clamp(3.2rem, 17vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #fff;
+  text-shadow:
+    0 0 12px rgba(255, 42, 60, 0.85),
+    0 0 34px rgba(194, 31, 46, 0.75),
+    0 2px 0 rgba(0, 0, 0, 0.5);
 }
 
 .tagline {
-  margin-top: var(--space-xs);
-  font-size: var(--font-size-base);
-  color: var(--color-text-muted);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3.2%;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #F6CDD1;
+  padding-inline: var(--space-md);
+}
+
+/* ── Mute button (a small glass pill in the corner of the scene) ── */
+.btn.btn-mute {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-surface-border);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.btn-mute .mute-icon {
+  display: none; /* a drawn icon is used instead of the emoji */
+}
+
+.btn-mute::before {
+  content: '';
+  width: 1.15rem;
+  height: 1.15rem;
+  background-color: currentColor;
+  -webkit-mask: var(--speaker-icon) center / contain no-repeat;
+  mask: var(--speaker-icon) center / contain no-repeat;
+  --speaker-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9H4z'/%3E%3Cpath d='M16.5 8.5a5 5 0 0 1 0 7'/%3E%3C/svg%3E");
+}
+
+.btn-mute[aria-pressed="true"]::before {
+  --speaker-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9H4z'/%3E%3Cpath d='m17 9 5 6M22 9l-5 6'/%3E%3C/svg%3E");
+}
+
+.btn-mute:hover {
+  border-color: var(--color-accent);
+}
+
+/* The 3D scene is not part of this look (see "3D scene" near the end) */
+.btn-3d {
+  display: none !important;
 }
 
 /* ── Main content ───────────────────────────────────────────── */
 .main-content {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xl);
-  padding-block: var(--space-xl);
+  gap: var(--space-md);
+  padding: 0 var(--space-md);
 }
 
-/* ── Scanner section ────────────────────────────────────────── */
+/* ── Scanner card ───────────────────────────────────────────── */
 .scanner-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
+  padding: 1.25rem 1.1rem 1.1rem;
+}
+
+.card-heading {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  margin-bottom: 0.75rem;
 }
 
 .field-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-}
-
-.field-label {
-  font-size: var(--font-size-base);
-  font-weight: 600;
-  color: var(--color-text);
-  cursor: pointer;
 }
 
 textarea#message-input {
   width: 100%;
-  min-height: 9rem;
-  padding: var(--space-md);
-  background-color: var(--color-surface);
+  min-height: 7.5rem;
+  padding: 0.9rem 1rem;
+  background: rgba(0, 0, 0, 0.4);
   color: var(--color-text);
-  border: 1px solid var(--color-accent-glow);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-surface-border);
+  border-radius: 1.25rem;
   font-family: var(--font-base);
-  font-size: var(--font-size-base);
+  font-size: 1rem; /* 16px stops phones zooming in on focus */
   line-height: 1.5;
   resize: vertical;
   outline: none;
@@ -143,7 +328,7 @@ textarea#message-input {
 }
 
 textarea#message-input::placeholder {
-  color: var(--color-text-muted);
+  color: rgba(255, 255, 255, 0.64);
 }
 
 textarea#message-input:focus {
@@ -151,85 +336,83 @@ textarea#message-input:focus {
   box-shadow: 0 0 0 3px var(--color-accent-glow);
 }
 
-/* Inline validation error */
 .inline-error {
+  margin-top: 0.4rem;
   font-size: var(--font-size-sm);
-  color: var(--color-danger);
-  min-height: 1.25rem; /* prevent layout jump */
+  color: #FF8A94;
 }
 
 .inline-error[hidden] {
   display: none;
 }
 
-/* ── Buttons ────────────────────────────────────────────────── */
-.scanner-actions {
+.screenshot-status {
+  margin-top: 0.6rem;
+  font-size: var(--font-size-sm);
+  color: #FFC9CE;
+}
+
+.screenshot-status.is-error {
+  color: #FF8A94;
+}
+
+.screenshot-status[hidden] {
+  display: none;
+}
+
+/* The one pill-shaped bar: paste · Unmask it · picture */
+.action-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
   align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(74, 8, 20, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
-  padding: 0.65rem var(--space-lg);
-  border: none;
-  border-radius: var(--radius-md);
-  font-family: var(--font-base);
-  font-size: var(--font-size-base);
-  font-weight: 600;
-  line-height: 1;
+.round-btn {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  background: rgba(140, 20, 40, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-on-burgundy);
   cursor: pointer;
-  text-align: center;
-  transition:
-    background-color var(--transition-fast),
-    box-shadow var(--transition-fast),
-    transform var(--transition-fast);
-  min-height: 2.75rem; /* touch target ≥ 44px */
-  user-select: none;
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
-.btn:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
+.round-btn:hover {
+  background: rgba(170, 28, 52, 0.7);
 }
 
-/* Primary — "Unmask" */
-.btn-primary {
-  background-color: var(--color-accent);
-  color: #0d0a12; /* dark text on gold — high contrast */
+.round-btn:active {
+  transform: scale(0.95);
+}
+
+.round-btn svg,
+.nav-btn svg,
+.icon-btn svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.action-bar .btn-primary {
   flex: 1 1 auto;
+  min-width: 0;
+  min-height: 3.25rem;
+  padding-inline: 0.75rem;
 }
 
-.btn-primary:hover {
-  background-color: #d9a84a;
-  box-shadow: 0 0 12px var(--color-accent-glow);
-}
-
-.btn-primary:active {
-  transform: scale(0.97);
-}
-
-/* Secondary — "Try an example" */
-.btn-secondary {
-  background-color: transparent;
-  color: var(--color-accent);
-  border: 1px solid var(--color-accent);
-  flex: 0 1 auto;
-}
-
-.btn-secondary:hover {
-  background-color: var(--color-accent-glow);
-}
-
-.btn-secondary:active {
-  transform: scale(0.97);
-}
-
-/* Screenshot upload */
 .visually-hidden-file {
   position: absolute;
   width: 1px;
@@ -239,134 +422,532 @@ textarea#message-input:focus {
   pointer-events: none;
 }
 
-.btn.is-busy {
+.is-busy {
   opacity: 0.6;
   pointer-events: none;
 }
 
-.screenshot-status {
-  font-size: var(--font-size-sm);
-  color: var(--color-accent);
-  margin: 0 0 var(--space-sm);
-}
-
-.screenshot-status.is-error {
-  color: var(--color-danger);
-}
-
-.screenshot-status[hidden] {
-  display: none;
-}
-
-/* ── Result section ─────────────────────────────────────────── */
-.result-section {
+.topic-row {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  align-items: center;
+  text-align: center;
+  gap: 0.1rem;
+}
+
+.topic-tags {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.link-btn {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  background: none;
+  border: none;
+  font-family: var(--font-base);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  color: #FF9AA3;
+}
+
+/* ── Buttons ────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: 0.7rem 1.4rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text);
+  font-family: var(--font-base);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+  min-height: 3rem; /* touch target, well over 44px */
+  user-select: none;
+}
+
+/* Burgundy: "Unmask it", "Got it" */
+.btn-primary {
+  background: var(--grad-burgundy);
+  color: var(--text-on-burgundy);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 6px 18px rgba(110, 11, 25, 0.45);
+}
+
+.btn-primary:hover {
+  box-shadow: 0 6px 22px rgba(158, 24, 48, 0.6);
+  filter: brightness(1.1);
+}
+
+.btn-primary:active,
+.btn-secondary:active,
+.btn-ghost:active {
+  transform: scale(0.97);
+}
+
+/* See-through with a thin white border: "Show details" */
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Smaller glass button: "See all safety steps", "Check website age" */
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-text);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.btn-small {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.1rem;
+  font-size: var(--font-size-sm);
+}
+
+.btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+/* Round glass button with an icon (back arrow) */
+.icon-btn {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-surface-border);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* ── Footer ─────────────────────────────────────────────────── */
+.site-footer {
+  padding: var(--space-sm) var(--space-lg) var(--space-lg);
+}
+
+.footer-note {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* ── Result screen ──────────────────────────────────────────── */
+#screen-result {
+  position: relative;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* The moon and ground at the top. The clown is placed over this by animation.js:
+   it centres on the result card and starts at the card's top edge. */
+.result-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 270px;
+  pointer-events: none;
+}
+
+.stage-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stage-label {
+  position: absolute;
+  top: 26px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #F6CDD1;
+}
+
+.result-section {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-md);
 }
 
 .result-section[hidden] {
   display: none;
 }
 
-/* Result card — rendered by renderer.js */
 .result-card {
-  background-color: var(--color-surface);
-  border-radius: var(--radius-lg);
-  padding: var(--space-lg);
-  border: 1px solid var(--color-accent-glow);
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: 0.9rem;
+  padding: 262px 0 var(--space-md); /* the top space is the moon scene */
 }
 
-/* Verdict heading */
+/* The full wording stays for screen readers; the big title below is what you see */
 .verdict-heading {
-  font-size: var(--font-size-xl);
-  font-weight: 700;
-  line-height: 1.25;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.verdict-heading.verdict-unmasked {
+.verdict-title {
+  font-family: var(--font-heading);
+  font-size: clamp(2.8rem, 14vw, 3.6rem);
+  line-height: 1.05;
+  text-align: center;
+}
+
+.result-card--unmasked .verdict-title {
   color: var(--color-danger);
+  text-shadow: 0 0 24px rgba(255, 71, 87, 0.4);
 }
 
-.verdict-heading.verdict-suspicious {
+.result-card--suspicious .verdict-title {
   color: var(--color-warning);
+  text-shadow: 0 0 24px rgba(255, 143, 107, 0.35);
 }
 
-.verdict-heading.verdict-no-tricks {
+.result-card--no-known-tricks .verdict-title {
   color: var(--color-safe-alt);
+  text-shadow: 0 0 24px rgba(95, 208, 138, 0.3);
 }
 
-/* Finding card */
+.verdict-summary {
+  margin-top: -0.4rem;
+  text-align: center;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+  padding-inline: var(--space-sm);
+}
+
+/* Wait for the clown to leave before showing the answer. animation.js hides the
+   finding cards while the clown plays, then pops them in. */
+.result-card > .verdict-title,
+.result-card > .verdict-summary,
+.result-card > .findings-section,
+.result-card > .next-steps,
+.result-card > .protect-box,
+.result-card > .domain-age-box,
+.result-card > .no-tricks-reminder,
+#screen-result .result-actions {
+  transition: opacity 0.5s ease;
+}
+
+.result-card:has(.finding-card--hidden):not(:has(.finding-card--pop)) > :is(.verdict-title, .verdict-summary, .findings-section, .next-steps, .protect-box, .domain-age-box, .no-tricks-reminder),
+#screen-result:has(.finding-card--hidden):not(:has(.finding-card--pop)) .result-actions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* "Why it's a trick": numbered reasons */
+.findings-section {
+  padding: 1.1rem 1.1rem 0.6rem;
+  counter-reset: why;
+}
+
+.findings-section > h3,
+.next-steps > h3,
+.protect-box > h3,
+.domain-age-box > h3 {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  margin-bottom: 0.5rem;
+}
+
 .finding-card {
-  background-color: var(--color-bg);
-  border-left: 3px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  padding: var(--space-sm) var(--space-md);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
+  counter-increment: why;
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  column-gap: 0.75rem;
+  align-items: start;
+  padding: 0.6rem 0;
 }
 
-.finding-name {
-  font-size: var(--font-size-sm);
-  font-weight: 700;
-  color: var(--color-accent);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.finding-card:not(:first-of-type) {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.finding-card::before {
+  content: counter(why);
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  background: #E5303F;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.finding-card > * {
+  grid-column: 2;
 }
 
 .finding-explanation {
-  font-size: var(--font-size-sm);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.45;
   color: var(--color-text);
 }
 
+/* The small print waits behind "Show details" */
+.finding-name,
+.finding-excerpt-label,
 .finding-excerpt {
-  font-size: var(--font-size-sm);
+  display: none;
+}
+
+.show-details .finding-name,
+.show-details .finding-excerpt-label,
+.show-details .finding-excerpt {
+  display: block;
+}
+
+.finding-name {
+  font-family: var(--font-base);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.finding-excerpt-label {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.finding-excerpt {
+  font-size: 0.85rem;
   color: var(--color-text-muted);
   word-break: break-word;
   overflow-wrap: anywhere;
 }
 
-/* Highlighted trigger text within an excerpt */
 .highlight {
   background-color: var(--color-highlight);
-  color: var(--color-accent);
-  border-radius: 2px;
+  color: #FFD3D7;
+  border-radius: 3px;
   padding-inline: 2px;
   font-weight: 600;
 }
 
-/* What to do next */
-.next-steps-heading {
-  font-size: var(--font-size-base);
-  font-weight: 700;
+/* "What to do" */
+.next-steps {
+  padding: 1.1rem;
+}
+
+.next-steps ol {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.next-steps li {
+  font-size: 0.92rem;
+  line-height: 1.55;
   color: var(--color-text);
 }
 
-.next-steps-list {
-  padding-left: var(--space-lg);
+.next-steps li:nth-child(n + 2) {
+  display: none;
+}
+
+.show-details .next-steps ol {
+  list-style: decimal;
+  padding-left: 1.3rem;
+}
+
+.show-details .next-steps li {
+  display: list-item;
+}
+
+.next-steps li::marker {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* "No known tricks found" reminder: always shown */
+.no-tricks-reminder {
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(95, 208, 138, 0.55);
+  background: rgba(95, 208, 138, 0.08);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--color-text);
+}
+
+/* Bottom buttons: Show details · Got it */
+.result-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  padding: 1.1rem var(--space-md) calc(1.1rem + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, rgba(11, 11, 13, 0.92) 55%, rgba(11, 11, 13, 0));
+}
+
+/* ── Floating menu ──────────────────────────────────────────── */
+.bottom-nav {
+  position: fixed;
+  z-index: 50;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(calc(100% - 32px), 388px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+  padding: 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 1px solid var(--color-surface-border);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+body[data-view="result"] .bottom-nav {
+  display: none;
+}
+
+.nav-btn {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-}
-
-.next-steps-list li {
-  font-size: var(--font-size-sm);
-  color: var(--color-text);
-  line-height: 1.5;
-}
-
-/* "No known tricks found" reminder */
-.no-tricks-reminder {
-  font-size: var(--font-size-sm);
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: 3.5rem;
+  background: none;
+  border: none;
+  border-radius: var(--radius-pill);
   color: var(--color-text-muted);
-  border: 1px solid var(--color-safe-alt);
-  border-radius: var(--radius-sm);
-  padding: var(--space-sm) var(--space-md);
-  line-height: 1.5;
+  font-family: var(--font-base);
+  font-size: 0.7rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.nav-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.nav-btn[aria-current="page"] {
+  color: #FF6B78;
+  font-weight: 600;
+}
+
+/* ── History and Learn screens ──────────────────────────────── */
+.page-pad {
+  display: block;
+  padding: 1.5rem var(--space-md) 0;
+}
+
+.screen-title {
+  font-size: 2.4rem;
+  line-height: 1.1;
+  margin-bottom: var(--space-md);
+}
+
+.note-card {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.safety-toggle {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: var(--space-md);
+}
+
+/* ── Wide screens: the sky fills the background, the app stays a phone column ── */
+@media (min-width: 760px) and (min-aspect-ratio: 5 / 4) {
+  .sky-art {
+    display: block;
+  }
+
+  .scene {
+    aspect-ratio: auto;
+    height: 200px;
+  }
+
+  .scene-art {
+    display: none;
+  }
+
+  .site-title {
+    top: 38px;
+  }
+
+  .tagline {
+    bottom: auto;
+    top: 122px;
+  }
+
+  /* The result screen has its own moon in the column, so the sky moon steps aside */
+  body[data-view="result"] .sky-moon {
+    opacity: 0;
+  }
+
+  .stage-art {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+  }
 }
 
 /* ── Verdict reveal animation ───────────────────────────────── */
@@ -502,7 +1083,7 @@ textarea#message-input:focus {
   pointer-events: none;
   z-index: 30;
   background: radial-gradient(ellipse at 50% 70%,
-    rgba(200, 151, 58, 0.55) 0%,
+    rgba(255, 71, 87, 0.55) 0%,
     rgba(200, 151, 58, 0.15) 40%,
     transparent 70%);
   opacity: 0;
@@ -561,34 +1142,6 @@ textarea#message-input:focus {
   }
 }
 
-/* ── Mute button ────────────────────────────────────────────── */
-.btn-mute {
-  background-color: transparent;
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-accent-glow);
-  border-radius: var(--radius-md);
-  padding: 0.4rem 0.75rem;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  min-height: 2.2rem;
-  transition: color var(--transition-fast), border-color var(--transition-fast);
-  margin-top: var(--space-sm);
-}
-
-.btn-mute:hover {
-  color: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.btn-mute:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
-}
-
 /* (reduced-motion rules are consolidated in the clown section above) */
 
 /* ── Checklist section ──────────────────────────────────────── */
@@ -601,9 +1154,9 @@ textarea#message-input:focus {
 }
 
 .checklist-title {
-  font-size: var(--font-size-xl);
-  font-weight: 700;
-  color: var(--color-accent);
+  font-size: 1.7rem;
+  line-height: 1.15;
+  color: var(--color-text);
 }
 
 .checklist-intro {
@@ -619,9 +1172,6 @@ textarea#message-input:focus {
 }
 
 .checklist-item {
-  background-color: var(--color-surface);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-accent-glow);
   transition: border-color var(--transition-fast);
 }
 
@@ -668,7 +1218,7 @@ textarea#message-input:focus {
   display: block;
   width: 0.5rem;
   height: 0.75rem;
-  border: 2px solid #0d0a12;
+  border: 2px solid #0B0B0D;
   border-top: none;
   border-left: none;
   transform: rotate(45deg) translate(-1px, -1px);
@@ -713,18 +1263,6 @@ textarea#message-input:focus {
 .checklist-instruction strong {
   color: var(--color-text);
   font-weight: 600;
-}
-
-/* ── Footer ─────────────────────────────────────────────────── */
-.site-footer {
-  padding-block: var(--space-xl) var(--space-lg);
-  border-top: 1px solid var(--color-accent-glow);
-}
-
-.footer-note {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  text-align: center;
 }
 
 /* ── Skeleton falls apart ───────────────────────────────────────
@@ -812,7 +1350,7 @@ textarea#message-input:focus {
   pointer-events: none;
   opacity: 0;
   animation: web-in 0.9s ease-out 0.1s forwards;
-  filter: drop-shadow(0 0 2px rgba(200, 151, 58, 0.3));
+  filter: drop-shadow(0 0 2px rgba(255, 71, 87, 0.3));
 }
 
 .spider-web--left  { left: 0; }
@@ -820,7 +1358,7 @@ textarea#message-input:focus {
 
 .spider-web__silk {
   fill: none;
-  stroke: rgba(240, 234, 248, 0.45);
+  stroke: rgba(255, 228, 232, 0.45);
   stroke-width: 0.9;
   stroke-linecap: round;
 }
@@ -858,7 +1396,7 @@ textarea#message-input:focus {
   top: 0;
   width: 1px;
   height: calc(var(--thread) + 14px);
-  background: linear-gradient(rgba(240, 234, 248, 0.1), rgba(240, 234, 248, 0.65));
+  background: linear-gradient(rgba(255, 228, 232, 0.1), rgba(255, 228, 232, 0.65));
   transform-origin: top center;
   animation: thread-descend 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) both;
   transition: opacity 0.15s ease;
@@ -909,7 +1447,7 @@ textarea#message-input:focus {
   z-index: 1;
   border-radius: 50% 50% 46% 46% / 55% 55% 45% 45%;
   background: radial-gradient(circle at 34% 28%,
-    #8a779b 0, #3a2848 18%, #160d1e 52%, #050307 100%);
+    #9a6a70 0, #4a1f27 18%, #1c0a0e 52%, #050203 100%);
   box-shadow:
     inset -4px -6px 9px rgba(0, 0, 0, 0.75),
     0 6px 10px rgba(0, 0, 0, 0.6);
@@ -937,7 +1475,7 @@ textarea#message-input:focus {
   z-index: 2;
   border-radius: 50%;
   background: radial-gradient(circle at 38% 30%,
-    #6e5c7e 0, #2a1d35 35%, #0a060d 100%);
+    #85575d 0, #3a161c 35%, #0c0406 100%);
   box-shadow:
     inset -2px -3px 5px rgba(0, 0, 0, 0.7),
     0 4px 6px rgba(0, 0, 0, 0.55);
@@ -970,7 +1508,7 @@ textarea#message-input:focus {
   margin-top: -1.5px;
   z-index: 0;
   border-radius: 3px;
-  background: linear-gradient(#5a4668, #0d0812);
+  background: linear-gradient(#6a3d44, #0d0506);
   box-shadow: 0 3px 3px rgba(0, 0, 0, 0.55);
   transform-origin: 0 50%;
   transform: rotate(var(--a));
@@ -984,7 +1522,7 @@ textarea#message-input:focus {
   width: 22px;
   height: 2.5px;
   border-radius: 3px;
-  background: linear-gradient(#4a3856, #08050b);
+  background: linear-gradient(#58333a, #090405);
   box-shadow: 0 3px 3px rgba(0, 0, 0, 0.5);
   transform-origin: 0 50%;
   transform: rotate(var(--knee));
@@ -1073,109 +1611,12 @@ textarea#message-input:focus {
   .spider-web { animation: none; opacity: 1; }
 }
 
-/* ── 3D scene (Three.js) ────────────────────────────────────────
-   The canvas sits behind the page. When it is running, <html> gets
-   .has-3d and the panels turn into frosted glass so the scene shows
-   through while text stays easy to read.
-   ─────────────────────────────────────────────────────────────── */
-.scene3d {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 1.2s ease;
-}
-
-.scene3d--visible {
-  opacity: 1;
-}
-
-.has-3d body {
-  background-color: #050308;
-}
-
-.has-3d .site-header,
-.has-3d .main-content,
-.has-3d .site-footer {
-  position: relative;
-  z-index: 1;
-}
-
-.has-3d .site-header {
-  border-bottom-color: rgba(200, 151, 58, 0.25);
-}
-
-.has-3d .site-title {
-  text-shadow: 0 0 18px rgba(200, 151, 58, 0.55), 0 2px 4px rgba(0, 0, 0, 0.8);
-}
-
-.has-3d textarea#message-input,
-.has-3d .result-card,
-.has-3d .checklist-item,
-.has-3d .finding-card {
-  background-color: rgba(22, 15, 32, 0.68);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
-  box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-.has-3d .result-card--unmasked {
-  box-shadow:
-    0 0 0 1px rgba(224, 82, 82, 0.35),
-    0 0 40px rgba(224, 82, 82, 0.25),
-    0 18px 40px rgba(0, 0, 0, 0.5);
-}
-
-.has-3d .result-card--suspicious {
-  box-shadow:
-    0 0 0 1px rgba(212, 160, 23, 0.35),
-    0 0 40px rgba(212, 160, 23, 0.2),
-    0 18px 40px rgba(0, 0, 0, 0.5);
-}
-
-.has-3d .btn-primary {
-  box-shadow: 0 0 24px rgba(200, 151, 58, 0.35);
-}
-
-/* The clown gets a moody glow and a shadow so it sits in the 3D light */
-.has-3d .scam-clown {
-  filter:
-    drop-shadow(0 0 16px rgba(224, 82, 82, 0.45))
-    drop-shadow(0 14px 18px rgba(0, 0, 0, 0.65));
-}
-
-.btn-3d {
-  margin-right: var(--space-sm);
-}
-
-.btn-3d[aria-pressed="true"] {
-  color: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.btn-3d[hidden] {
-  display: none;
-}
-
 /* ── "Protect yourself" box in the result card ───────────────── */
 .protect-box {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  padding: var(--space-md);
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--color-accent);
-  background-color: rgba(200, 151, 58, 0.08);
-}
-
-.protect-box h3 {
-  color: var(--color-accent);
+  padding: 1.1rem;
 }
 
 .protect-note {
@@ -1188,9 +1629,10 @@ textarea#message-input:focus {
   display: inline-flex;
   justify-content: center;
   text-decoration: none;
-  background-color: var(--color-accent);
-  color: #1a1206;
-  font-weight: 700;
+  background: var(--grad-burgundy);
+  color: var(--text-on-burgundy);
+  border-color: rgba(255, 255, 255, 0.12);
+  font-weight: 600;
 }
 
 .btn-protect:hover {
@@ -1211,49 +1653,20 @@ textarea#message-input:focus {
   outline: none;
 }
 
-/* Gold glow when the person jumps to a checklist */
+/* Red glow when the person jumps to a checklist */
 .checklist-section--flash {
   animation: checklist-flash 1.6s ease-out;
   border-radius: var(--radius-lg);
 }
 
 @keyframes checklist-flash {
-  0%   { box-shadow: 0 0 0 0 rgba(200, 151, 58, 0); }
-  20%  { box-shadow: 0 0 0 6px rgba(200, 151, 58, 0.55), 0 0 40px rgba(200, 151, 58, 0.45); }
-  100% { box-shadow: 0 0 0 0 rgba(200, 151, 58, 0); }
+  0%   { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
+  20%  { box-shadow: 0 0 0 6px rgba(255, 71, 87, 0.55), 0 0 40px rgba(255, 71, 87, 0.45); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .checklist-section--flash { animation: none; }
-}
-
-/* ── Safety checklists pop up after a matching scan ─────────── */
-.safety-toggle {
-  display: flex;
-  justify-content: center;
-}
-
-.btn-small {
-  min-height: 2.4rem;
-  padding: 0.45rem var(--space-md);
-  font-size: var(--font-size-sm);
-}
-
-.checklist-section[hidden] {
-  display: none;
-}
-
-.checklist-section--popup {
-  animation: checklist-popup 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
-}
-
-@keyframes checklist-popup {
-  from { opacity: 0; transform: translateY(16px) scale(0.97); }
-  to   { opacity: 1; transform: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .checklist-section--popup { animation: none; }
 }
 
 /* ── How old is this website? ─────────────────────────────── */
@@ -1261,13 +1674,8 @@ textarea#message-input:focus {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  margin-top: var(--space-md);
-  padding: var(--space-md);
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--color-text-muted);
-  background-color: rgba(168, 153, 192, 0.06);
+  padding: 1.1rem;
 }
-.domain-age-box h3 { color: var(--color-accent); }
 .domain-age-note,
 .domain-age-privacy {
   font-size: var(--font-size-sm);
@@ -1278,7 +1686,7 @@ textarea#message-input:focus {
   padding: var(--space-sm) var(--space-md);
   border-left: 4px solid var(--color-text-muted);
   border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
+  background-color: rgba(0, 0, 0, 0.3);
   font-size: var(--font-size-sm);
   margin-top: var(--space-xs);
 }
@@ -1299,7 +1707,7 @@ textarea#message-input:focus {
   cursor: pointer;
   color: var(--color-accent);
   text-decoration: underline;
-  min-height: 2rem;
+  min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
 }
@@ -1310,3 +1718,28 @@ textarea#message-input:focus {
 .domain-age-item--unknown { border-left-color: var(--color-warning); }
 .domain-age-item--new { border-left-color: var(--color-warning); }
 .domain-age-item--older { border-left-color: var(--color-safe-alt); }
+/* ── The 3D scene ───────────────────────────────────────────────
+   The Three.js scene keeps its code and tests, but its purple night
+   scene does not fit the black-and-red design and would cover the
+   new sky. It is hidden here. To bring it back, delete this block
+   and the ".btn-3d { display: none }" rule near the top. */
+.scene3d {
+  display: none !important;
+}
+
+/* The clown gets a red glow and a shadow so it sits on the moon */
+.scam-clown {
+  filter:
+    drop-shadow(0 0 16px rgba(255, 42, 60, 0.35))
+    drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6));
+}
+
+@media (max-width: 359px) {
+  .main-content { padding-inline: 0.75rem; }
+  .result-section { padding-inline: 0.75rem; }
+  .scanner-section { padding-inline: 0.85rem; }
+  .action-bar { gap: 0.35rem; }
+  .round-btn { width: 3rem; height: 3rem; }
+  .result-actions { gap: 0.5rem; padding-inline: 0.75rem; }
+  .btn { padding-inline: 1rem; }
+}

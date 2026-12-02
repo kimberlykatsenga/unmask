@@ -16,6 +16,20 @@ const VERDICT_TEXT = {
   No_Known_Tricks: 'No known tricks found',
 };
 
+// Big on-screen title and one short line under it (look only).
+// The h2 above stays in the page for screen readers and keeps the full wording.
+const VERDICT_TITLE = {
+  Unmasked:        "It's a Scam!",
+  Suspicious:      'Be Careful!',
+  No_Known_Tricks: 'No Known Tricks Found',
+};
+
+const VERDICT_SUMMARY = {
+  Unmasked:        'This message uses tricks that scammers use. Do not reply or click.',
+  Suspicious:      'This message looks odd. Check it before you do anything.',
+  No_Known_Tricks: 'We did not find any tricks that we know about.',
+};
+
 // CSS modifier class applied to the verdict heading for colour-coding
 const VERDICT_CLASS = {
   Unmasked:       'verdict--unmasked',
@@ -347,6 +361,18 @@ export function buildCard(result, originalText) {
   verdictHeading.textContent = VERDICT_TEXT[verdict] || verdict;
   card.appendChild(verdictHeading);
 
+  // Big title + one short line (shown on screen; the h2 is for screen readers)
+  const title = document.createElement('p');
+  title.className = 'verdict-title';
+  title.setAttribute('aria-hidden', 'true');
+  title.textContent = VERDICT_TITLE[verdict] || verdict;
+  card.appendChild(title);
+
+  const summary = document.createElement('p');
+  summary.className = 'verdict-summary';
+  summary.textContent = VERDICT_SUMMARY[verdict] || '';
+  card.appendChild(summary);
+
   // ── No-tricks reminder (Requirement 3.5) ──────────────────────────────────
   if (verdict === 'No_Known_Tricks') {
     card.appendChild(buildNoTricksReminder());
@@ -358,7 +384,7 @@ export function buildCard(result, originalText) {
     findingsSection.className = 'findings-section';
 
     const findingsHeading = document.createElement('h3');
-    findingsHeading.textContent = findings.length === 1 ? 'Trick found' : 'Tricks found';
+    findingsHeading.textContent = "Why it's a trick";
     findingsSection.appendChild(findingsHeading);
 
     for (const finding of findings) {

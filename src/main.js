@@ -8,7 +8,11 @@ import { initChecklist, initShowAllButton } from "./checklist.js";
 import { nextSample } from "./samples.js";
 import { initMuteButton } from "./audio.js";
 import { init3D } from "./scene-gate.js";
+import { initViews } from "./views.js";
 
+// Must come before initScanner(): it switches to the Result screen first,
+// so the clown is placed in the right spot.
+initViews();
 initScanner();
 initChecklist();
 initShowAllButton();

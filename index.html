@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B0B0D" />
     <title>Unmask — Spot the scam before you act</title>
     <link rel="stylesheet" href="/src/style.css" />
     <!-- Preload clown WebP images so they are ready when the animation fires -->
@@ -16,93 +17,271 @@
     <link rel="preload" as="image" href="/clown/clown-run-hand-back.webp" />
     <link rel="preload" as="image" href="/clown/clown-run-hand-front.webp" />
   </head>
-  <body>
+  <body data-view="home">
 
-    <header class="site-header">
-      <div class="header-inner">
-        <h1 class="site-title">🎭 Unmask</h1>
-        <p class="tagline">Spot the scam before you act</p>
-        <button
-          id="toggle-3d-btn"
-          class="btn btn-mute btn-3d"
-          type="button"
-          aria-pressed="false"
-          aria-label="Turn 3D scene on or off"
+    <!-- Shared drawings (moon, bat, tree + owl, cloaked man). Drawn once, used in
+         the phone scene, the wide-screen sky and the result screen. -->
+    <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="gMoonGlow">
+          <stop offset="0" stop-color="#8E1520" />
+          <stop offset="0.55" stop-color="#3A0A0F" />
+          <stop offset="1" stop-color="#3A0A0F" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="gRedEye">
+          <stop offset="0" stop-color="#FF2A2A" stop-opacity="0.9" />
+          <stop offset="1" stop-color="#FF2A2A" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="gAmberEye">
+          <stop offset="0" stop-color="#FFB347" stop-opacity="0.85" />
+          <stop offset="1" stop-color="#FFB347" stop-opacity="0" />
+        </radialGradient>
+
+        <!-- Dusky blood moon with a glow behind it -->
+        <symbol id="sym-moon" viewBox="0 0 400 400">
+          <circle cx="200" cy="200" r="200" fill="url(#gMoonGlow)" />
+          <circle cx="200" cy="200" r="100" fill="#C21F2E" fill-opacity="0.55" />
+          <circle cx="168" cy="172" r="15" fill="#8E1520" fill-opacity="0.35" />
+          <circle cx="232" cy="238" r="21" fill="#8E1520" fill-opacity="0.3" />
+          <circle cx="226" cy="156" r="8" fill="#8E1520" fill-opacity="0.3" />
+        </symbol>
+
+        <!-- Bat -->
+        <symbol id="sym-bat" viewBox="0 0 60 28">
+          <path fill="#020202" d="M30 14C26 6 18 4 8 8C12 10 12 14 14 18C18 14 22 16 24 20C27 17 29 17 30 20C31 17 33 17 36 20C38 16 42 14 46 18C48 14 48 10 52 8C42 4 34 6 30 14Z" />
+          <path fill="#020202" d="M27 11L28 4.5L30 9L32 4.5L33 11Z" />
+        </symbol>
+
+        <!-- Leafless tree with a small owl on a branch -->
+        <symbol id="sym-tree" viewBox="0 0 220 340">
+          <g fill="#020202" stroke="#020202" stroke-linecap="round" stroke-linejoin="round">
+            <path stroke="none" d="M78 340C86 300 90 270 88 235C86 200 92 170 98 140L114 140C116 175 122 205 124 240C126 275 134 305 146 340Z" />
+            <g fill="none">
+              <path stroke-width="9" d="M98 152C80 132 56 122 30 98" />
+              <path stroke-width="4" d="M52 114C44 102 38 94 30 82" />
+              <path stroke-width="4" d="M70 126C62 114 62 102 58 90" />
+              <path stroke-width="8" d="M112 172C140 158 168 152 202 152" />
+              <path stroke-width="4" d="M132 162C134 150 138 142 146 134" />
+              <path stroke-width="3" d="M194 152C200 144 206 138 214 134" />
+              <path stroke-width="7" d="M104 142C102 112 108 86 100 54" />
+              <path stroke-width="4" d="M102 102C90 90 84 78 74 68" />
+              <path stroke-width="4" d="M103 86C114 72 120 62 132 52" />
+              <path stroke-width="3" d="M100 54C96 42 98 32 94 20" />
+              <path stroke-width="6" d="M94 232C72 224 54 226 30 212" />
+              <path stroke-width="3" d="M58 224C54 214 52 206 46 198" />
+            </g>
+          </g>
+          <!-- owl -->
+          <g fill="#020202">
+            <ellipse cx="175" cy="138" rx="11" ry="14" />
+            <circle cx="175" cy="119" r="10" />
+            <path d="M166 113L164 103L172 110ZM184 113L186 103L178 110Z" />
+          </g>
+          <circle cx="170.5" cy="119" r="7.5" fill="url(#gAmberEye)" />
+          <circle cx="179.5" cy="119" r="7.5" fill="url(#gAmberEye)" />
+          <circle cx="170.5" cy="119" r="3.2" fill="#FFB347" />
+          <circle cx="179.5" cy="119" r="3.2" fill="#FFB347" />
+          <circle cx="170.5" cy="119" r="1.3" fill="#020202" />
+          <circle cx="179.5" cy="119" r="1.3" fill="#020202" />
+        </symbol>
+
+        <!-- Shadow man in a long hooded cloak, holding up an axe -->
+        <symbol id="sym-man" viewBox="0 0 150 300">
+          <g fill="#020202">
+            <path d="M66 44C80 44 90 56 90 72C90 84 86 92 92 100C102 108 104 150 100 200C98 240 104 270 112 296L102 290L94 298L84 291L74 298L64 291L54 298L44 291L34 298L24 296C32 270 38 240 36 200C32 150 34 108 44 100C50 92 44 84 44 72C44 56 54 44 66 44Z" />
+            <path fill="none" stroke="#020202" stroke-width="12" stroke-linecap="round" d="M92 108C106 104 112 86 115 66" />
+            <circle cx="116" cy="64" r="7" />
+            <path fill="none" stroke="#020202" stroke-width="4" stroke-linecap="round" d="M112 122L123 4" />
+            <path d="M121 8C98 0 78 16 72 42C90 34 108 38 120 58Z" />
+          </g>
+          <circle cx="58" cy="74" r="8" fill="url(#gRedEye)" />
+          <circle cx="74" cy="74" r="8" fill="url(#gRedEye)" />
+          <circle cx="58" cy="74" r="2.6" fill="#FF2A2A" />
+          <circle cx="74" cy="74" r="2.6" fill="#FF2A2A" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <!-- Night sky behind everything. Phones: just soft red glows.
+         Wide screens: the moon, bats, tree, owl and cloaked man spread across it. -->
+    <div class="sky" aria-hidden="true">
+      <svg class="sky-art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMin slice" focusable="false">
+        <g fill="#fff" fill-opacity="0.5">
+          <circle cx="120" cy="80" r="1.6" /><circle cx="330" cy="150" r="1.2" /><circle cx="520" cy="60" r="1.5" />
+          <circle cx="690" cy="190" r="1.1" /><circle cx="900" cy="70" r="1.4" /><circle cx="1010" cy="260" r="1.2" />
+          <circle cx="1450" cy="110" r="1.6" /><circle cx="1540" cy="250" r="1.2" /><circle cx="240" cy="330" r="1.3" />
+          <circle cx="60" cy="230" r="1.1" /><circle cx="1380" cy="380" r="1.2" /><circle cx="590" cy="320" r="1" />
+        </g>
+        <g class="sky-moon">
+          <use href="#sym-moon" x="730" y="-210" width="800" height="800" />
+        </g>
+        <use href="#sym-bat" x="240" y="100" width="84" height="39.2" transform="rotate(-10 282 120)" />
+        <use href="#sym-bat" x="500" y="210" width="52" height="24.3" transform="rotate(8 526 222)" />
+        <use href="#sym-bat" x="1380" y="70" width="96" height="44.8" transform="rotate(-6 1428 92)" />
+        <use href="#sym-bat" x="1470" y="330" width="56" height="26.1" transform="rotate(12 1498 343)" />
+        <use href="#sym-bat" x="720" y="60" width="44" height="20.5" />
+        <use href="#sym-tree" x="40" y="285" width="330" height="510" />
+        <use href="#sym-man" x="1130" y="195" width="255" height="510" />
+        <path fill="#020202" d="M0 900V782C150 762 300 802 480 786C640 772 760 808 940 798C1080 790 1160 718 1300 706C1420 696 1500 732 1600 718V900Z" />
+      </svg>
+    </div>
+
+    <div class="app">
+
+      <!-- ════════ HOME ════════ -->
+      <div id="screen-home" class="screen">
+
+        <header class="site-header">
+          <div class="scene">
+            <svg class="scene-art" viewBox="0 0 420 330" focusable="false" aria-hidden="true">
+              <g fill="#fff" fill-opacity="0.5">
+                <circle cx="30" cy="30" r="1.3" /><circle cx="95" cy="14" r="1.1" /><circle cx="210" cy="12" r="1.2" />
+                <circle cx="390" cy="28" r="1.3" /><circle cx="372" cy="150" r="1.1" /><circle cx="20" cy="120" r="1" />
+              </g>
+              <use href="#sym-moon" x="30" y="-55" width="360" height="360" />
+              <use href="#sym-bat" x="292" y="40" width="50" height="23.3" transform="rotate(-10 317 52)" />
+              <use href="#sym-bat" x="352" y="92" width="30" height="14" transform="rotate(10 367 99)" />
+              <use href="#sym-bat" x="150" y="36" width="30" height="14" transform="rotate(-8 165 43)" />
+              <use href="#sym-tree" x="-26" y="52" width="165" height="255" />
+              <use href="#sym-man" x="240" y="114" width="93" height="186" />
+              <path fill="#020202" d="M0 330V288C38 272 78 298 128 286C178 272 222 300 282 288C332 278 372 294 420 282V330Z" />
+            </svg>
+
+            <button
+              id="toggle-3d-btn"
+              class="btn btn-mute btn-3d"
+              type="button"
+              aria-pressed="false"
+              aria-label="Turn 3D scene on or off"
+              hidden
+            >
+              <span class="mute-icon" aria-hidden="true">🕸️</span>
+              <span class="toggle-3d-label">3D off</span>
+            </button>
+            <button
+              id="mute-btn"
+              class="btn btn-mute"
+              type="button"
+              aria-pressed="false"
+              aria-label="Mute sounds"
+            >
+              <span class="mute-icon" aria-hidden="true">🔊</span>
+              <span class="mute-label">Mute</span>
+            </button>
+
+            <h1 class="site-title">Unmask</h1>
+            <p class="tagline">Every scam wears a costume</p>
+          </div>
+        </header>
+
+        <main class="main-content">
+
+          <!-- Scanner input section -->
+          <section class="scanner-section glass" aria-labelledby="scanner-heading">
+            <h2 id="scanner-heading" class="card-heading">Got a strange message?</h2>
+
+            <form id="scanner-form" novalidate>
+              <div class="field-group">
+                <label class="visually-hidden" for="message-input">
+                  Paste a suspicious message, link or number
+                </label>
+                <textarea
+                  id="message-input"
+                  name="message"
+                  rows="4"
+                  placeholder="Paste the message, link or number…"
+                  aria-required="true"
+                  aria-describedby="input-error"
+                  spellcheck="false"
+                  autocomplete="off"
+                ></textarea>
+                <p id="input-error" class="inline-error" role="alert" hidden></p>
+              </div>
+
+              <p id="screenshot-status" class="screenshot-status" role="status" aria-live="polite" hidden></p>
+
+              <div class="action-bar">
+                <button type="button" id="paste-btn" class="round-btn" aria-label="Paste from clipboard" title="Paste from clipboard">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4.5h6v3H9z"/><path d="M15 6h2a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>
+                </button>
+                <button type="submit" id="unmask-btn" class="btn btn-primary">
+                  Unmask it
+                </button>
+                <label for="screenshot-input" id="screenshot-btn" class="round-btn" tabindex="0" role="button" aria-label="Upload a picture of the message" title="Upload a picture">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg>
+                </label>
+                <input type="file" id="screenshot-input" accept="image/*" class="visually-hidden-file" />
+              </div>
+            </form>
+          </section>
+
+          <div class="topic-row">
+            <p class="topic-tags">PIN / OTP · Prize posters · Loans · WhatsApp codes</p>
+            <button type="button" id="try-example-btn" class="link-btn">Try an example</button>
+          </div>
+
+        </main>
+
+        <footer class="site-footer">
+          <p class="footer-note">Unmask runs entirely in your browser. Nothing you paste is ever stored or sent anywhere.</p>
+        </footer>
+      </div>
+
+      <!-- ════════ RESULT ════════ -->
+      <div id="screen-result" class="screen">
+        <div class="result-stage">
+          <svg class="stage-art" viewBox="0 0 420 270" focusable="false" aria-hidden="true">
+            <g fill="#fff" fill-opacity="0.5">
+              <circle cx="40" cy="60" r="1.2" /><circle cx="380" cy="50" r="1.3" /><circle cx="350" cy="150" r="1.1" /><circle cx="60" cy="170" r="1" />
+            </g>
+            <use href="#sym-moon" x="30" y="-55" width="360" height="360" />
+            <use href="#sym-bat" x="318" y="84" width="34" height="15.9" transform="rotate(-10 335 92)" />
+            <path fill="#020202" d="M0 270V236C48 224 96 246 150 236C210 224 262 248 318 236C358 228 392 240 420 232V270Z" />
+          </svg>
+          <button type="button" id="result-back" class="icon-btn" aria-label="Back to home">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5-7 7 7 7"/></svg>
+          </button>
+          <p class="stage-label">The mask is off</p>
+        </div>
+
+        <!-- Result area — hidden until a scan is run -->
+        <section
+          id="result-container"
+          class="result-section"
+          aria-label="Scan result"
+          aria-live="polite"
           hidden
-        >
-          <span class="mute-icon" aria-hidden="true">🕸️</span>
-          <span class="toggle-3d-label">3D off</span>
-        </button>
-        <button
-          id="mute-btn"
-          class="btn btn-mute"
-          type="button"
-          aria-pressed="false"
-          aria-label="Mute sounds"
-        >
-          <span class="mute-icon" aria-hidden="true">🔊</span>
-          <span class="mute-label">Mute</span>
-        </button>
+        ></section>
+
+        <div class="result-actions">
+          <button type="button" id="details-btn" class="btn btn-ghost" aria-expanded="false">Show details</button>
+          <button type="button" id="got-it-btn" class="btn btn-primary">Got it</button>
+        </div>
       </div>
-    </header>
 
-    <main class="main-content">
+      <!-- ════════ HISTORY ════════ -->
+      <div id="screen-history" class="screen">
+        <main class="page-pad">
+          <h2 class="screen-title">History</h2>
+          <section class="glass note-card">
+            <p>Unmask does not keep a list of your messages. This keeps what you paste private.</p>
+            <p>Each time you close or refresh the page, the message is gone.</p>
+          </section>
+        </main>
+      </div>
 
-      <!-- Scanner input section -->
-      <section class="scanner-section" aria-labelledby="scanner-heading">
-        <h2 id="scanner-heading" class="visually-hidden">Message scanner</h2>
+      <!-- ════════ LEARN ════════ -->
+      <div id="screen-learn" class="screen">
+        <main class="page-pad">
+          <h2 class="screen-title">Learn</h2>
 
-        <form id="scanner-form" novalidate>
-          <div class="field-group">
-            <label class="field-label" for="message-input">
-              Paste a suspicious message or link:
-            </label>
-            <textarea
-              id="message-input"
-              name="message"
-              rows="6"
-              placeholder="Paste a message or URL here…"
-              aria-required="true"
-              aria-describedby="input-error"
-              spellcheck="false"
-              autocomplete="off"
-            ></textarea>
-            <p id="input-error" class="inline-error" role="alert" hidden></p>
-          </div>
-
-          <p id="screenshot-status" class="screenshot-status" role="status" aria-live="polite" hidden></p>
-
-          <div class="scanner-actions">
-            <button type="button" id="try-example-btn" class="btn btn-secondary">
-              Try an example
-            </button>
-            <label for="screenshot-input" id="screenshot-btn" class="btn btn-secondary" tabindex="0" role="button">
-              📷 Upload screenshot
-            </label>
-            <input type="file" id="screenshot-input" accept="image/*" class="visually-hidden-file" />
-            <button type="submit" id="unmask-btn" class="btn btn-primary">
-              Unmask
+          <!-- Safety checklists stay hidden until a scan finds the matching scam.
+               This button shows them all at any time. -->
+          <div class="safety-toggle">
+            <button type="button" id="show-all-checklists" class="btn btn-secondary btn-small" aria-expanded="false">
+              See all safety steps
             </button>
           </div>
-        </form>
-      </section>
-
-      <!-- Result area — hidden until a scan is run -->
-      <section
-        id="result-container"
-        class="result-section"
-        aria-label="Scan result"
-        aria-live="polite"
-        hidden
-      ></section>
-
-      <!-- Safety checklists stay hidden until a scan finds the matching scam.
-           This button shows them all at any time. -->
-      <div class="safety-toggle">
-        <button type="button" id="show-all-checklists" class="btn btn-secondary btn-small" aria-expanded="false">
-          See all safety steps
-        </button>
-      </div>
 
       <!-- EcoCash security checklist -->
       <section id="ecocash-checklist" class="checklist-section" aria-labelledby="ecocash-checklist-heading" tabindex="-1" hidden>
@@ -303,12 +482,26 @@
 
         </ul>
       </section>
+        </main>
+      </div>
 
-    </main>
+      <!-- Floating menu -->
+      <nav class="bottom-nav" aria-label="Main menu">
+        <button type="button" class="nav-btn" data-nav="home" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="history">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>History</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="learn">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4" width="7" height="16" rx="1.5"/><rect x="13.5" y="4" width="7" height="16" rx="1.5"/></svg>
+          <span>Learn</span>
+        </button>
+      </nav>
 
-    <footer class="site-footer">
-      <p class="footer-note">Unmask runs entirely in your browser. Nothing you paste is ever stored or sent anywhere.</p>
-    </footer>
+    </div>
 
     <script type="module" src="/src/main.js"></script>
   </body>
