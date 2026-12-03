@@ -1,5 +1,5 @@
-/**
- * Rule File — sole location for all trick-detection patterns.
+﻿/**
+ * Rule File â€” sole location for all trick-detection patterns.
  * No pattern literals should appear anywhere else in the codebase.
  *
  * Each rule object:
@@ -40,7 +40,12 @@ const ECOCASH_SAFE_HOSTS = new Set([
 ]);
 
 export const rules = [
-  // ─── 1. Code_Thief ─────────────────────────────────────────────────────────
+  ...brandLinkRules,
+  throwawayLinkRule,
+
+  ...brandLinkRules,
+  throwawayLinkRule,
+  // â”€â”€â”€ 1. Code_Thief â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: 'Code_Thief',
     severity: 'definite',
@@ -57,7 +62,7 @@ export const rules = [
     },
   },
 
-  // ─── 2. PIN_Grabber ─────────────────────────────────────────────────────────
+  // â”€â”€â”€ 2. PIN_Grabber â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: 'PIN_Grabber',
     severity: 'definite',
@@ -74,12 +79,12 @@ export const rules = [
     },
   },
 
-  // ─── 3. Fake_Prize ──────────────────────────────────────────────────────────
+  // â”€â”€â”€ 3. Fake_Prize â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: 'Fake_Prize',
     severity: 'definite',
     explanation:
-      'This message is a fake prize scam — no one selected you to win anything.',
+      'This message is a fake prize scam â€” no one selected you to win anything.',
     match(text) {
       try {
         const regex =
@@ -91,7 +96,7 @@ export const rules = [
     },
   },
 
-  // ─── 4. Fake_Loan ───────────────────────────────────────────────────────────
+  // â”€â”€â”€ 4. Fake_Loan â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: 'Fake_Loan',
     severity: 'definite',
@@ -108,9 +113,9 @@ export const rules = [
     },
   },
 
-  // ─── 4b. Loan_Bait ──────────────────────────────────────────────────────────
+  // â”€â”€â”€ 4b. Loan_Bait â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Fake "EcoCash loan" pages on TikTok/Facebook. The post itself asks for no
-  // fee — it pulls you into a private chat ("send us a message") where the
+  // fee â€” it pulls you into a private chat ("send us a message") where the
   // fee or your PIN is asked for later. Real EcoCash ads can use similar
   // words, so this is "suspicious", not "definite".
   {
@@ -146,7 +151,7 @@ export const rules = [
     },
   },
 
-  // ─── 5. Friend_in_Trouble ───────────────────────────────────────────────────
+  // â”€â”€â”€ 5. Friend_in_Trouble â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: 'Friend_in_Trouble',
     severity: 'definite',
@@ -163,7 +168,7 @@ export const rules = [
     },
   },
 
-  // ─── 6. Fake_EcoCash_Link ───────────────────────────────────────────────────
+  // â”€â”€â”€ 6. Fake_EcoCash_Link â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   {
     id: 'Fake_EcoCash_Link',
     severity: 'definite',
@@ -191,7 +196,7 @@ export const rules = [
           try {
             hostname = new URL(urlToParse).hostname.toLowerCase();
           } catch {
-            // Malformed URL — skip per design spec
+            // Malformed URL â€” skip per design spec
             continue;
           }
 
@@ -212,13 +217,13 @@ export const rules = [
     },
   },
 
-  // ─── 7. WhatsApp_Hijack ─────────────────────────────────────────────────────
+  // â”€â”€â”€ 7. WhatsApp_Hijack â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // How WhatsApp accounts are stolen in Zimbabwe:
-  //  • "I sent you a 6-digit code by mistake, please forward it"
-  //  • fake vote / photo links that make you type a code into Linked devices
-  //  • call-forwarding codes (**21*, *61*, *62*, *67*) so the WhatsApp
+  //  â€¢ "I sent you a 6-digit code by mistake, please forward it"
+  //  â€¢ fake vote / photo links that make you type a code into Linked devices
+  //  â€¢ call-forwarding codes (**21*, *61*, *62*, *67*) so the WhatsApp
   //    verification call goes to the scammer
-  //  • fake "WhatsApp support" saying your account will be blocked
+  //  â€¢ fake "WhatsApp support" saying your account will be blocked
   {
     id: 'WhatsApp_Hijack',
     severity: 'definite',
