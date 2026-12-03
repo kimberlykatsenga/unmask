@@ -1,5 +1,5 @@
-﻿/**
- * Rule File â€” sole location for all trick-detection patterns.
+/**
+ * Rule File - sole location for all trick-detection patterns.
  * No pattern literals should appear anywhere else in the codebase.
  *
  * Each rule object:
@@ -39,13 +39,172 @@ const ECOCASH_SAFE_HOSTS = new Set([
   'www.ecocashholdings.co.zw',
 ]);
 
+// --- Link helpers (used by the brand link rules and the throwaway link rule) ---
+// These only read the address text. They never open or fetch a link.
+
+/** Endings that a bare address (no http, no www) must have to count as a link. */
+const BARE_LINK_ENDINGS =
+  'com|net|org|info|biz|xyz|top|club|online|site|website|link|live|app|dev|page|shop|store|support|help|click|icu|vip|buzz|cyou|tk|ml|ga|cf|gq|co|zw|io|ly|gl|gd|gle|at';
+
+const LINK_REGEX_SOURCE =
+  String.raw`https?:\/\/[^\s<>"']+|\bwww\.[^\s<>"']+|\b(?:[a-z0-9-]+\.)+(?:` +
+  BARE_LINK_ENDINGS +
+  String.raw`)\b(?:\/[^\s<>"']*)?`;
+
+/**
+ * Find every web address in the text.
+ * @param {string} text
+ * @returns {Array<{start: number, end: number, text: string, host: string, login: string}>}
+ */
+function findLinks(text) {
+  const links = [];
+  const regex = new RegExp(LINK_REGEX_SOURCE, 'gi');
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    // Drop punctuation that ends a sentence, not the address.
+    const raw = match[0].replace(/[.,;:!?)\]}]+$/, '');
+    if (!raw) continue;
+    try {
+      const url = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw);
+      links.push({
+        start: match.index,
+        end: match.index + raw.length,
+        text: raw,
+        host: url.hostname.toLowerCase().replace(/\.$/, ''),
+        // Text before an "@" in the address. Scammers put a real name here.
+        login: url.username.toLowerCase(),
+      });
+    } catch {
+      // Malformed address - skip it.
+    }
+  }
+  return links;
+}
+
+/** True when host is the domain itself or one of its sub-domains. */
+function isOrUnder(host, domain) {
+  return host === domain || host.endsWith('.' + domain);
+}
+
+// --- Brand link rules ---
+// A link that uses a well-known name but is not on that brand's real address.
+// EcoCash has its own rule (Fake_EcoCash_Link), so it is not listed here.
+// If a real address is missing from realHosts, add it here.
+const BRAND_LINKS = [
+  {
+    id: 'Fake_WhatsApp_Link',
+    name: 'WhatsApp',
+    word: 'whatsapp',
+    realHosts: ['whatsapp.com', 'whatsapp.net', 'wa.me'],
+    severity: 'definite',
+  },
+  {
+    id: 'Fake_Facebook_Link',
+    name: 'Facebook',
+    word: 'facebook',
+    realHosts: ['facebook.com', 'fb.com', 'fb.me'],
+    severity: 'definite',
+  },
+  {
+    id: 'Fake_Econet_Link',
+    name: 'Econet',
+    word: 'econet',
+    realHosts: ['econet.co.zw', 'econetwireless.com'],
+    severity: 'suspicious',
+  },
+  {
+    id: 'Fake_NetOne_Link',
+    name: 'NetOne',
+    word: 'netone',
+    realHosts: ['netone.co.zw'],
+    severity: 'suspicious',
+  },
+  {
+    id: 'Fake_OneMoney_Link',
+    name: 'OneMoney',
+    word: 'onemoney',
+    realHosts: ['onemoney.co.zw'],
+    severity: 'suspicious',
+  },
+  {
+    id: 'Fake_InnBucks_Link',
+    name: 'InnBucks',
+    word: 'innbucks',
+    realHosts: ['innbucks.co.zw'],
+    severity: 'suspicious',
+  },
+  {
+    id: 'Fake_ZESA_Link',
+    name: 'ZESA',
+    word: 'zesa',
+    realHosts: ['zesa.co.zw'],
+    severity: 'suspicious',
+  },
+];
+
+const brandLinkRules = BRAND_LINKS.map((brand) => ({
+  id: brand.id,
+  severity: brand.severity,
+  explanation:
+    'This link uses the name ' +
+    brand.name +
+    ', but it is not a real ' +
+    brand.name +
+    ' address. Scammers copy a name to make a link look real.',
+  match(text) {
+    try {
+      const spans = [];
+      for (const link of findLinks(text)) {
+        if (brand.realHosts.some((real) => isOrUnder(link.host, real))) continue;
+        // Ignore dashes so "whats-app" is caught too.
+        const checked = (link.login + '.' + link.host).replace(/-/g, '');
+        if (!checked.includes(brand.word)) continue;
+        spans.push({ start: link.start, end: link.end, text: link.text });
+      }
+      return spans;
+    } catch {
+      return [];
+    }
+  },
+}));
+
+// --- Throwaway link rule ---
+// Short links hide where they go. Free website hosts and some cheap endings
+// let anyone make a page in minutes and delete it when caught.
+const THROWAWAY_DOMAINS = [
+  // Short links
+  'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'is.gd', 'v.gd', 'cutt.ly',
+  'rb.gy', 'shorturl.at', 'ow.ly', 'tiny.cc', 'buff.ly', 'rebrand.ly',
+  't.ly', 's.id', 'bl.ink', 'lnkd.in', 'wa.link',
+  // Free website and form hosts
+  'weebly.com', 'wixsite.com', 'blogspot.com', 'github.io', 'netlify.app',
+  'vercel.app', 'pages.dev', 'web.app', 'firebaseapp.com', 'glitch.me',
+  '000webhostapp.com', 'herokuapp.com', 'repl.co', 'sites.google.com',
+  'forms.gle', 'godaddysites.com', 'webflow.io', 'carrd.co',
+  // Cheap or free endings often used for throwaway sites
+  'tk', 'ml', 'ga', 'cf', 'gq', 'top', 'xyz', 'icu', 'click', 'buzz', 'cyou',
+];
+
+const throwawayLinkRule = {
+  id: 'Throwaway_Link',
+  severity: 'suspicious',
+  explanation:
+    'This message has a link that hides where it goes, or sits on a free website that anyone can make in minutes. Scammers use these because they are easy to throw away. Do not open it.',
+  match(text) {
+    try {
+      return findLinks(text)
+        .filter((link) => THROWAWAY_DOMAINS.some((d) => isOrUnder(link.host, d)))
+        .map((link) => ({ start: link.start, end: link.end, text: link.text }));
+    } catch {
+      return [];
+    }
+  },
+};
+
 export const rules = [
   ...brandLinkRules,
   throwawayLinkRule,
-
-  ...brandLinkRules,
-  throwawayLinkRule,
-  // â”€â”€â”€ 1. Code_Thief â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // --- 1. Code_Thief ---
   {
     id: 'Code_Thief',
     severity: 'definite',
@@ -62,7 +221,7 @@ export const rules = [
     },
   },
 
-  // â”€â”€â”€ 2. PIN_Grabber â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // --- 2. PIN_Grabber ---
   {
     id: 'PIN_Grabber',
     severity: 'definite',
@@ -79,12 +238,12 @@ export const rules = [
     },
   },
 
-  // â”€â”€â”€ 3. Fake_Prize â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // --- 3. Fake_Prize ---
   {
     id: 'Fake_Prize',
     severity: 'definite',
     explanation:
-      'This message is a fake prize scam â€” no one selected you to win anything.',
+      'This message is a fake prize scam - no one selected you to win anything.',
     match(text) {
       try {
         const regex =
@@ -96,7 +255,7 @@ export const rules = [
     },
   },
 
-  // â”€â”€â”€ 4. Fake_Loan â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // --- 4. Fake_Loan ---
   {
     id: 'Fake_Loan',
     severity: 'definite',
@@ -113,9 +272,9 @@ export const rules = [
     },
   },
 
-  // â”€â”€â”€ 4b. Loan_Bait â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // --- 4b. Loan_Bait ---
   // Fake "EcoCash loan" pages on TikTok/Facebook. The post itself asks for no
-  // fee â€” it pulls you into a private chat ("send us a message") where the
+  // fee - it pulls you into a private chat ("send us a message") where the
   // fee or your PIN is asked for later. Real EcoCash ads can use similar
   // words, so this is "suspicious", not "definite".
   {
@@ -151,7 +310,7 @@ export const rules = [
     },
   },
 
-  // â”€â”€â”€ 5. Friend_in_Trouble â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // --- 5. Friend_in_Trouble ---
   {
     id: 'Friend_in_Trouble',
     severity: 'definite',
@@ -168,7 +327,7 @@ export const rules = [
     },
   },
 
-  // â”€â”€â”€ 6. Fake_EcoCash_Link â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // --- 6. Fake_EcoCash_Link ---
   {
     id: 'Fake_EcoCash_Link',
     severity: 'definite',
@@ -196,7 +355,7 @@ export const rules = [
           try {
             hostname = new URL(urlToParse).hostname.toLowerCase();
           } catch {
-            // Malformed URL â€” skip per design spec
+            // Malformed URL - skip per design spec
             continue;
           }
 
@@ -217,13 +376,13 @@ export const rules = [
     },
   },
 
-  // â”€â”€â”€ 7. WhatsApp_Hijack â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // --- 7. WhatsApp_Hijack ---
   // How WhatsApp accounts are stolen in Zimbabwe:
-  //  â€¢ "I sent you a 6-digit code by mistake, please forward it"
-  //  â€¢ fake vote / photo links that make you type a code into Linked devices
-  //  â€¢ call-forwarding codes (**21*, *61*, *62*, *67*) so the WhatsApp
+  //  - "I sent you a 6-digit code by mistake, please forward it"
+  //  - fake vote / photo links that make you type a code into Linked devices
+  //  - call-forwarding codes (**21*, *61*, *62*, *67*) so the WhatsApp
   //    verification call goes to the scammer
-  //  â€¢ fake "WhatsApp support" saying your account will be blocked
+  //  - fake "WhatsApp support" saying your account will be blocked
   {
     id: 'WhatsApp_Hijack',
     severity: 'definite',
